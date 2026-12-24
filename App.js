@@ -833,7 +833,8 @@ function playCloudTts(langId, text, onFallback) {
   if (IS_DEMO || !TTS_BASE_URL || !CLOUD_TTS_LANGS.has(langId) || !text) { onFallback(); return; }
   stopCloudTts();
   Speech.stop();
-  const url = `${TTS_BASE_URL}/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(text)}`;
+  // `v` makes browsers drop clips they cached (up to 7 days) before a voice changed; bump it when one does.
+  const url = `${TTS_BASE_URL}/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(text)}&v=2`;
   if (Platform.OS === "web" && typeof Audio !== "undefined") {
     const audio = new Audio(url);
     activeWebTtsAudio = audio;
