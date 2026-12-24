@@ -49,7 +49,7 @@ export function buildPrompt(langId, topicId, personalization) {
     arabic: "Arabic (use both Arabic script and romanized transliteration)",
     uzbek: "Uzbek (modern Latin-script Uzbek)",
     hebrew: "Hebrew (use Hebrew script for word_native, e.g., שלום, ספר, בית — do NOT use Arabic or Latin script for word_native)",
-    aramaic: "Aramaic (Classical/Syriac, romanized transliteration only for both word and word_native — do NOT output Syriac script)",
+    aramaic: "Aramaic (Classical/Syriac, romanized transliteration only for both word and word_native — do NOT output Syriac script. Use consistent readable Latin spellings like shlama, malka, yamma, bara, tub; write 'sh' for ܫ, 'q' for ܩ, 'kh' or 'h' for ܚ, and apostrophe ' for ܥ — avoid obscure scholarly diacritics like š, ā, ḥ, ṭ, ṣ)",
     futhark: "Old Norse (the language of the Elder Futhark rune tradition; use normalized Old Norse spelling in Latin letters for both word and word_native — do NOT output rune characters)",
     armenian: "Eastern Armenian (use Armenian script for word_native, e.g., բարև, ջուր, տուն, ցտեսություն, and standard Eastern Armenian Latin romanization for word, e.g., barev, jur, tun, tstesutyun, shnorhakalutyun — do NOT insert an extra 'e' for an unwritten schwa (write tstesutyun, NOT tsetesutyun), use 'ə' only for written ը vowels, and do NOT use Cyrillic, Arabic, or Latin script for word_native)",
   };

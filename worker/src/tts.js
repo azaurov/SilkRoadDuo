@@ -24,6 +24,11 @@ export const TTS_LANGS = {
     scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
     style: "Clear classical Old Norse pronunciation: j as y, þ as unvoiced th, ð as voiced th, long accented vowels, rolled r.",
   },
+  aramaic: {
+    voice: "Charon",
+    scriptRe: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
+    style: "Clear Classical Syriac Aramaic pronunciation: Semitic emphatic consonants, deep pharyngeal h and ayin, uvular q, rolled r.",
+  },
 };
 
 const MAX_TEXT_LEN = 80;
