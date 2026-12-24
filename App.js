@@ -914,7 +914,7 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
 // 1cm in React Native's density-independent points: RN dimensions are already
 // dp (1/160 inch) on every platform, so this constant is physical-size-
 // consistent across devices without any PixelRatio conversion.
-const TRACE_HIT_RADIUS_PT = (1 / 2.54) * 160; // ≈ 63pt
+const TRACE_SNAP_RADIUS_PT = 28; // "really close" snap tolerance in the 240x240 canvas
 const TRACE_BUCKETS = 12;
 const TRACE_COMPLETE_RATIO = 0.8;
 const TRACE_BORDER_PX = 2;
@@ -929,11 +929,27 @@ function tracePathLength(pts) {
   return { total, cum };
 }
 
-// Nearest point on the polyline to (x,y), plus how far along the whole
-// path (0..1) that nearest point is — used both for the "within ~1cm"
-// gate and for tracking how much of the letter has been swept.
+// Point and tangent angle (degrees) along the polyline at fraction `at` (0..1).
+function pointAtFraction(pts, cum, total, at) {
+  const clamped = Math.max(0, Math.min(1, at));
+  const targetLen = clamped * total;
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < targetLen) i++;
+  const a = pts[i - 1], b = pts[i];
+  const segLen = cum[i] - cum[i - 1] || 1;
+  const u = segLen > 0 ? (targetLen - cum[i - 1]) / segLen : 0;
+  return {
+    x: a.x + u * (b.x - a.x),
+    y: a.y + u * (b.y - a.y),
+    angle: Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI),
+  };
+}
+
+// Nearest point (px, py) on the polyline to (x, y), plus distance and fraction
+// `t` (0..1) along the whole path — used to snap close traces onto the line
+// and reject off-track strokes with a "Try again" prompt.
 function projectToPath(pts, cum, total, x, y) {
-  let best = { dist: Infinity, t: 0 };
+  let best = { dist: Infinity, t: 0, px: pts[0].x, py: pts[0].y };
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -944,7 +960,7 @@ function projectToPath(pts, cum, total, x, y) {
     const dist = Math.hypot(x - px, y - py);
     if (dist < best.dist) {
       const segLen = Math.hypot(dx, dy);
-      best = { dist, t: total > 0 ? (cum[i - 1] + u * segLen) / total : 0 };
+      best = { dist, t: total > 0 ? (cum[i - 1] + u * segLen) / total : 0, px, py };
     }
   }
   return best;
@@ -968,14 +984,7 @@ function markBuckets(targetSet, prevT, t) {
 // Small triangle arrowhead pointing along the local tangent at path
 // fraction `at` (0..1) — this is the "indicate the direction" affordance.
 function ArrowHead({ pts, cum, total, at, color }) {
-  const targetLen = at * total;
-  let i = 1;
-  while (i < cum.length - 1 && cum[i] < targetLen) i++;
-  const a = pts[i - 1], b = pts[i];
-  const angle = Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI);
-  const segLen = cum[i] - cum[i - 1] || 1;
-  const u = segLen > 0 ? (targetLen - cum[i - 1]) / segLen : 0;
-  const cx = a.x + u * (b.x - a.x), cy = a.y + u * (b.y - a.y);
+  const { x: cx, y: cy, angle } = pointAtFraction(pts, cum, total, at);
   return (
     <Path
       d="M -9,-6 L 9,0 L -9,6 Z"
@@ -985,19 +994,23 @@ function ArrowHead({ pts, cum, total, at, color }) {
   );
 }
 
-// Guided tracing: draws only registers while the finger stays within
-// TRACE_HIT_RADIUS_PT (~1cm) of the reference stroke path, and arrowheads
-// show which way to draw. `strokePath` is a simplified single-stroke
-// monoline approximation (normalized 0..1 coordinates) — a practice aid,
-// not an authoritative calligraphic stroke order. Falls back to unguided
-// free tracing when no strokePath is supplied for a language yet.
+// Guided tracing: an animated helper dot glides along the dashed path and
+// arrowheads show the direction. Strokes within TRACE_SNAP_RADIUS_PT snap
+// cleanly onto the guide line; strokes that stray off-track or go backwards
+// trigger "Try again". Falls back to unguided free tracing when no strokePath
+// is supplied for a language yet.
 function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, measureRef, onTracingChange }) {
   const [paths, setPaths] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [statusMsg, setStatusMsg] = useState(null); // null | "off" | "backwards"
+  const [helperAt, setHelperAt] = useState(0);
+  const [activelyDrawing, setActivelyDrawing] = useState(false);
   const currentPath = useRef("");
   const coveredBuckets = useRef(new Set());
   const strokeBuckets = useRef(new Set());
   const lastT = useRef(null);
+  const strokeFailed = useRef(false);
+  const failReason = useRef(null);
   const progressRef = useRef(0);
   const [, forceRender] = useState(0);
   // pageX/pageY (always populated, unlike locationX/Y which can come back
@@ -1010,6 +1023,24 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
   const pts = guided ? strokePath.map((p) => ({ x: p.x * size, y: p.y * size })) : null;
   const { total, cum } = guided ? tracePathLength(pts) : { total: 0, cum: [] };
   const complete = guided && progress >= TRACE_COMPLETE_RATIO;
+
+  // Gentle looping guide dot showing start → end direction while idle.
+  useEffect(() => {
+    if (!guided || complete || activelyDrawing) return;
+    let rafId;
+    let startTs = null;
+    const cycleMs = 2600;
+    const tick = (ts) => {
+      if (startTs == null) startTs = ts;
+      const elapsed = (ts - startTs) % cycleMs;
+      // Pause briefly at the end before restarting from the green start dot.
+      const frac = Math.min(1, elapsed / (cycleMs * 0.8));
+      setHelperAt(frac);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [guided, complete, activelyDrawing]);
 
   const measureBox = useCallback(() => {
     const el = boxRef.current;
@@ -1074,18 +1105,29 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
     // be "" — reading the ref inside the updater silently pushed empty
     // strings (paths.length grew, but every path was invisible/empty).
     const finished = currentPath.current;
+    const failed = strokeFailed.current;
+    const reason = failReason.current;
     currentPath.current = "";
     lastT.current = null;
-    // Require at least one actual line segment — a bare tap (grant with
-    // no move) would otherwise push an invisible zero-length "traced" path.
-    if (finished.includes("L")) {
+    strokeFailed.current = false;
+    failReason.current = null;
+    setActivelyDrawing(false);
+
+    if (guided && failed) {
+      setStatusMsg(reason || "off");
+    } else if (finished.includes("L")) {
+      // Require at least one actual line segment — a bare tap (grant with
+      // no move) would otherwise push an invisible zero-length "traced" path.
       setPaths((prev) => [...prev, finished]);
       if (guided) {
         for (const b of strokeBuckets.current) coveredBuckets.current.add(b);
         const ratio = coveredBuckets.current.size / TRACE_BUCKETS;
         progressRef.current = ratio;
         setProgress(ratio);
+        setStatusMsg(null);
       }
+    } else if (guided && !finished) {
+      setStatusMsg("off");
     }
     strokeBuckets.current = new Set();
     onTracingChange?.(false);
@@ -1094,25 +1136,35 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
 
   const appendPoint = (x, y) => {
     if (guided) {
-      const { dist, t } = projectToPath(pts, cum, total, x, y);
-      if (dist <= TRACE_HIT_RADIUS_PT) {
-        currentPath.current += currentPath.current
-          ? ` L${x.toFixed(1)},${y.toFixed(1)}`
-          : `M${x.toFixed(1)},${y.toFixed(1)}`;
-        markBuckets(strokeBuckets.current, lastT.current, t);
-        lastT.current = t;
-        const combined = new Set(coveredBuckets.current);
-        for (const b of strokeBuckets.current) combined.add(b);
-        const liveRatio = combined.size / TRACE_BUCKETS;
-        if (currentPath.current.includes("L") && liveRatio > progressRef.current) {
-          progressRef.current = liveRatio;
-          setProgress(liveRatio);
-        }
-      } else {
-        lastT.current = null;
+      if (strokeFailed.current) return;
+      const { dist, t, px, py } = projectToPath(pts, cum, total, x, y);
+      if (dist > TRACE_SNAP_RADIUS_PT) {
+        strokeFailed.current = true;
+        failReason.current = "off";
+        currentPath.current = "";
+        setStatusMsg("off");
+        return;
       }
-      // else: finger has wandered past the ~1cm guide tolerance — drop
-      // the point rather than recording an off-track line.
+      if (lastT.current !== null && t < lastT.current - 0.14) {
+        strokeFailed.current = true;
+        failReason.current = "backwards";
+        currentPath.current = "";
+        setStatusMsg("backwards");
+        return;
+      }
+      // Really close to the guide line: snap directly onto (px, py).
+      currentPath.current += currentPath.current
+        ? ` L${px.toFixed(1)},${py.toFixed(1)}`
+        : `M${px.toFixed(1)},${py.toFixed(1)}`;
+      markBuckets(strokeBuckets.current, lastT.current, t);
+      lastT.current = t;
+      const combined = new Set(coveredBuckets.current);
+      for (const b of strokeBuckets.current) combined.add(b);
+      const liveRatio = combined.size / TRACE_BUCKETS;
+      if (currentPath.current.includes("L") && liveRatio > progressRef.current) {
+        progressRef.current = liveRatio;
+        setProgress(liveRatio);
+      }
     } else {
       currentPath.current += currentPath.current
         ? ` L${x.toFixed(1)},${y.toFixed(1)}`
@@ -1133,18 +1185,25 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
       onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: (evt) => {
         onTracingChange?.(true);
+        setActivelyDrawing(true);
         measureBox();
         strokeBuckets.current = new Set();
         lastT.current = null;
+        strokeFailed.current = false;
+        failReason.current = null;
         const { x, y } = toLocal(evt);
         if (guided) {
-          const { dist, t } = projectToPath(pts, cum, total, x, y);
-          if (dist <= TRACE_HIT_RADIUS_PT) {
-            currentPath.current = `M${x.toFixed(1)},${y.toFixed(1)}`;
+          const { dist, t, px, py } = projectToPath(pts, cum, total, x, y);
+          if (dist <= TRACE_SNAP_RADIUS_PT) {
+            currentPath.current = `M${px.toFixed(1)},${py.toFixed(1)}`;
             markBuckets(strokeBuckets.current, null, t);
             lastT.current = t;
+            setStatusMsg(null);
           } else {
+            strokeFailed.current = true;
+            failReason.current = "off";
             currentPath.current = "";
+            setStatusMsg("off");
           }
         } else {
           currentPath.current = `M${x.toFixed(1)},${y.toFixed(1)}`;
@@ -1164,16 +1223,21 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
   const clear = () => {
     setPaths([]);
     setProgress(0);
+    setStatusMsg(null);
     progressRef.current = 0;
     coveredBuckets.current = new Set();
     strokeBuckets.current = new Set();
     lastT.current = null;
+    strokeFailed.current = false;
+    failReason.current = null;
     currentPath.current = "";
     forceRender((n) => n + 1);
   };
 
   const traced = paths.length > 0;
-  const guideColor = complete ? "#58CC02" : "#B0B0B0";
+  const isError = guided && !!statusMsg;
+  const guideColor = complete ? "#58CC02" : isError ? "#FF4B4B" : "#B0B0B0";
+  const helperPt = guided && !complete && !activelyDrawing ? pointAtFraction(pts, cum, total, helperAt) : null;
   const pct = Math.min(100, Math.round(progress * 100));
 
   return (
@@ -1184,6 +1248,8 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
         style={[
           styles.tracingBox,
           { width: size, height: size },
+          isError && { borderColor: "#FF4B4B", backgroundColor: "#FFF5F5" },
+          complete && { borderColor: "#58CC02", backgroundColor: "#F5FDEC" },
           Platform.OS === "web" && { touchAction: "none", userSelect: "none", cursor: "crosshair" },
         ]}
         {...panResponder.panHandlers}
@@ -1227,13 +1293,27 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
               <ArrowHead pts={pts} cum={cum} total={total} at={0.32} color={guideColor} />
               <ArrowHead pts={pts} cum={cum} total={total} at={0.68} color={guideColor} />
               <ArrowHead pts={pts} cum={cum} total={total} at={0.95} color={guideColor} />
+              {/* animated tracer helper gliding along the path */}
+              {helperPt && (
+                <>
+                  <Path
+                    d={`M ${helperPt.x - 13},${helperPt.y} a 13,13 0 1,0 26,0 a 13,13 0 1,0 -26,0`}
+                    fill={color + "33"}
+                  />
+                  <Path
+                    d="M -6,-4.5 L 7,0 L -6,4.5 Z"
+                    fill={color}
+                    transform={`translate(${helperPt.x}, ${helperPt.y}) rotate(${helperPt.angle})`}
+                  />
+                </>
+              )}
             </>
           )}
           {paths.map((d, i) => (
-            <Path key={i} d={d} stroke={complete ? "#58CC02" : color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path key={i} d={d} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           ))}
           {currentPath.current ? (
-            <Path d={currentPath.current} stroke={complete ? "#58CC02" : color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d={currentPath.current} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           ) : null}
         </Svg>
       </View>
@@ -1242,14 +1322,20 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
           <Text style={styles.btnSecondaryText}>Clear</Text>
         </TouchableOpacity>
         {guided && (
-          <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#46A302" : "#6B7280" }}>
-            {complete ? "100% ✓" : `${pct}%`}
+          <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#46A302" : isError ? "#CC1111" : "#6B7280" }}>
+            {complete ? "100% ✓" : isError ? "Try again" : `${pct}%`}
           </Text>
         )}
       </View>
-      <Text style={styles.tracingHint}>
+      <Text style={[styles.tracingHint, isError && { color: "#CC1111", fontWeight: "700" }]}>
         {guided
-          ? (complete ? "Great — you traced the whole letter! Clear to try again." : "Follow the dashed line and arrows, staying close to it (about a fingertip's width).")
+          ? (complete
+              ? "Great — you traced the whole letter! Clear to try again."
+              : statusMsg === "backwards"
+                ? "Try again — follow the arrow direction from the green dot."
+                : statusMsg === "off"
+                  ? "Try again — stay right on the dashed line."
+                  : "Start at the green dot and follow the moving arrow.")
           : (traced ? "Nice — trace again as many times as you like." : "Trace the letter with your finger.")}
       </Text>
     </View>
