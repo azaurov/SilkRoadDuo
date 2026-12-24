@@ -890,7 +890,7 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
               onPress={() => onSelectLetter(i)}
               activeOpacity={0.8}
             >
-              <Text style={[styles.letterTileGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }]}>
+              <Text style={[styles.letterTileGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }, lang.id === "aramaic" && { fontFamily: "NotoSansSyriac", fontWeight: "400" }]}>
                 {entry.letter}
               </Text>
               <Text style={styles.letterTileName}>{entry.name}</Text>
@@ -1263,7 +1263,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
           style={[
             styles.tracingGuide,
             { fontSize: size * 0.65, lineHeight: size, color: "#00000022" },
-            fontFamily && { fontFamily },
+            fontFamily && { fontFamily, fontWeight: "400" },
             Platform.OS === "web" && { userSelect: "none", pointerEvents: "none" },
           ]}
         >
@@ -1375,7 +1375,7 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
         contentContainerStyle={{ padding: 20, alignItems: "center", paddingBottom: 40 }}
       >
         <View style={[styles.promptCard, { backgroundColor: lang.pale, borderColor: lang.color + "44", width: "100%" }]}>
-          <Text style={[styles.letterBigGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }]}>
+          <Text style={[styles.letterBigGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }, lang.id === "aramaic" && { fontFamily: "NotoSansSyriac", fontWeight: "400" }]}>
             {entry.letter}
           </Text>
           <Text style={styles.promptRomanized}>{entry.name}</Text>
@@ -1405,7 +1405,7 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
             // geometry (and drawn strokes/progress) after Next/Prev.
             key={`${lang.id}-${letterIndex}`}
             letter={entry.letter}
-            fontFamily={lang.id === "futhark" ? "NotoSansRunic" : undefined}
+            fontFamily={lang.id === "futhark" ? "NotoSansRunic" : lang.id === "aramaic" ? "NotoSansSyriac" : undefined}
             color={lang.color}
             strokePath={entry.strokePath}
             measureRef={measureTraceRef}
@@ -2226,6 +2226,7 @@ export default function App() {
     NotoSansSogdian: require("./assets/fonts/NotoSansSogdian-Regular.ttf"),
     NotoSansOldUyghur: require("./assets/fonts/NotoSansOldUyghur-Regular.ttf"),
     NotoSansRunic: require("./assets/fonts/NotoSansRunic-Regular.ttf"),
+    NotoSansSyriac: require("./assets/fonts/NotoSansSyriac-Regular.ttf"),
   });
 
   const [screen, setScreen] = useState("home");

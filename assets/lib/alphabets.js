@@ -173,66 +173,57 @@ export const ALPHABETS = {
     { letter: "Я я", name: "ya",  sound: "ya",                                          englishLike: "ya — yard" , spoken: "я" },
   ],
 
-  // strokePath: a simplified single-stroke practice path (normalized 0..1
-  // coordinates, x right / y down) approximating each letter's dominant
-  // visual form — NOT an authoritative Estrangela calligraphic stroke
-  // order (no citable letter-by-letter source for that was used; treat
-  // as a "roughly this shape, drawn roughly this way" practice aid, same
-  // caveat as the rest of this file — worth a native/heritage-speaker or
-  // calligrapher spot check before relying on it as pedagogically precise).
-  // strokePath coordinates below were re-derived a second time after the
-  // first pass turned out disconnected from the real glyphs in the live app
-  // (verified against small isolated crops, which didn't match the actual
-  // 240x240 TracingCanvas rendering closely enough). This pass reads
-  // landmark points directly off on-device screenshots of the real
-  // TracingCanvas glyph at its actual render size. Still a simplified
-  // single-stroke approximation, not authoritative calligraphy (see the
-  // file-level note above).
+  // strokePath: simplified single-stroke practice paths (normalized 0..1
+  // coordinates, x right / y down) aligned directly against the bundled
+  // NotoSansSyriac-Regular glyph geometry rendered at fontSize 0.65 * size.
+  // Because NotoSansSyriac is bundled in assets/fonts/ and applied with
+  // fontWeight: "400" on every platform, these coordinates match the glyph
+  // identically on web, Android, and iOS.
   aramaic: [
     { letter: "ܐ", name: "alap",  sound: "silent glottal stop — carries whatever vowel is marked", englishLike: "the catch in \"uh-oh\"",
-      strokePath: [{x:0.82,y:0.28},{x:0.49,y:0.49},{x:0.3,y:0.65}] },
+      strokePath: [{x:0.78,y:0.28},{x:0.60,y:0.40},{x:0.44,y:0.45},{x:0.27,y:0.42},{x:0.30,y:0.63}] },
     { letter: "ܒ", name: "bet",   sound: "b, or v when softened",                       englishLike: "b — boy",
-      strokePath: [{x:0.3,y:0.38},{x:0.62,y:0.38},{x:0.7,y:0.5},{x:0.55,y:0.62},{x:0.35,y:0.58}] },
+      strokePath: [{x:0.36,y:0.41},{x:0.67,y:0.41},{x:0.74,y:0.48},{x:0.72,y:0.60},{x:0.34,y:0.62},{x:0.23,y:0.59}] },
     { letter: "ܓ", name: "gamal", sound: "hard g, or a softer throat sound between vowels", englishLike: "g — go",
-      strokePath: [{x:0.47,y:0.71},{x:0.82,y:0.34}] },
+      strokePath: [{x:0.46,y:0.33},{x:0.65,y:0.56},{x:0.96,y:0.86}] },
     { letter: "ܕ", name: "dalat", sound: "d, or 'th' (as in \"this\") when softened after a vowel", englishLike: "d — dog (or th — this)",
-      strokePath: [{x:0.39,y:0.39},{x:0.54,y:0.39},{x:0.64,y:0.5},{x:0.64,y:0.71}] },
+      strokePath: [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}] },
     { letter: "ܗ", name: "he",    sound: "h",                                           englishLike: "h — hat",
-      strokePath: [{x:0.27,y:0.61},{x:0.4,y:0.39},{x:0.49,y:0.62},{x:0.58,y:0.42},{x:0.72,y:0.61},{x:0.69,y:0.68}] },
+      strokePath: [{x:0.46,y:0.42},{x:0.34,y:0.38},{x:0.25,y:0.46},{x:0.26,y:0.57},{x:0.36,y:0.62},{x:0.45,y:0.55},{x:0.50,y:0.43},{x:0.63,y:0.39},{x:0.72,y:0.47},{x:0.71,y:0.59},{x:0.62,y:0.62}] },
     { letter: "ܘ", name: "waw",   sound: "w, or a long 'oo' vowel",                     englishLike: "w — win",
-      strokePath: [{x:0.54,y:0.36},{x:0.38,y:0.48},{x:0.42,y:0.67},{x:0.58,y:0.67},{x:0.64,y:0.35}] },
+      strokePath: [{x:0.54,y:0.62},{x:0.43,y:0.62},{x:0.35,y:0.54},{x:0.36,y:0.42},{x:0.46,y:0.38},{x:0.55,y:0.42},{x:0.62,y:0.63}] },
     { letter: "ܙ", name: "zayn",  sound: "z",                                           englishLike: "z — zoo",
-      strokePath: [{x:0.51,y:0.38},{x:0.57,y:0.72}] },
+      strokePath: [{x:0.47,y:0.41},{x:0.52,y:0.64}] },
     { letter: "ܚ", name: "het",   sound: "deep breathy pharyngeal h (Classical); raspy 'kh' in modern Eastern Aramaic", englishLike: "strong h (Classical) / ch — Scottish \"loch\" (modern)",
-      strokePath: [{x:0.32,y:0.62},{x:0.44,y:0.44},{x:0.5,y:0.62},{x:0.6,y:0.44},{x:0.68,y:0.62},{x:0.73,y:0.46}] },
+      strokePath: [{x:0.30,y:0.58},{x:0.40,y:0.62},{x:0.49,y:0.56},{x:0.49,y:0.43},{x:0.52,y:0.56},{x:0.63,y:0.62},{x:0.67,y:0.54},{x:0.66,y:0.46},{x:0.61,y:0.43}] },
     { letter: "ܛ", name: "tet",   sound: "emphatic t",                                  englishLike: "t — top",
-      strokePath: [{x:0.41,y:0.2},{x:0.69,y:0.85},{x:0.82,y:0.65},{x:0.22,y:0.58}] },
+      strokePath: [{x:0.42,y:0.25},{x:0.68,y:0.85},{x:0.80,y:0.62},{x:0.40,y:0.63},{x:0.25,y:0.59}] },
     { letter: "ܝ", name: "yod",   sound: "y, or a long 'ee' vowel",                     englishLike: "y — yes",
-      strokePath: [{x:0.48,y:0.54},{x:0.56,y:0.65},{x:0.49,y:0.77}] },
+      strokePath: [{x:0.51,y:0.52},{x:0.53,y:0.60},{x:0.49,y:0.68}] },
     { letter: "ܟ", name: "kap",   sound: "k, or a softer throat sound between vowels",  englishLike: "k — kite",
-      strokePath: [{x:0.63,y:0.41},{x:0.38,y:0.48},{x:0.35,y:0.61},{x:0.56,y:0.64},{x:0.77,y:0.88}] },
+      strokePath: [{x:0.33,y:0.43},{x:0.26,y:0.49},{x:0.27,y:0.58},{x:0.36,y:0.63},{x:0.44,y:0.60},{x:0.48,y:0.45},{x:0.57,y:0.40},{x:0.69,y:0.62},{x:0.79,y:0.86}] },
     { letter: "ܠ", name: "lamad", sound: "l",                                           englishLike: "l — lamp",
-      strokePath: [{x:0.54,y:0.15},{x:0.71,y:0.64},{x:0.36,y:0.7}] },
+      strokePath: [{x:0.53,y:0.22},{x:0.62,y:0.44},{x:0.69,y:0.62},{x:0.42,y:0.62},{x:0.36,y:0.59}] },
     { letter: "ܡ", name: "mim",   sound: "m",                                           englishLike: "m — mom",
-      strokePath: [{x:0.26,y:0.39},{x:0.69,y:0.42},{x:0.77,y:0.58},{x:0.58,y:0.67},{x:0.37,y:0.83}] },
+      strokePath: [{x:0.26,y:0.36},{x:0.55,y:0.40},{x:0.72,y:0.47},{x:0.71,y:0.58},{x:0.61,y:0.62},{x:0.52,y:0.54},{x:0.47,y:0.44},{x:0.42,y:0.60},{x:0.37,y:0.73}] },
     { letter: "ܢ", name: "nun",   sound: "n",                                           englishLike: "n — no",
-      strokePath: [{x:0.36,y:0.62},{x:0.74,y:0.8}] },
+      strokePath: [{x:0.33,y:0.62},{x:0.64,y:0.72},{x:0.96,y:0.82}] },
     { letter: "ܣ", name: "semkat",sound: "s",                                           englishLike: "s — sun",
-      strokePath: [{x:0.3,y:0.43},{x:0.3,y:0.6},{x:0.46,y:0.66},{x:0.46,y:0.43},{x:0.62,y:0.43},{x:0.62,y:0.6},{x:0.46,y:0.66}] },
+      strokePath: [{x:0.48,y:0.43},{x:0.35,y:0.40},{x:0.28,y:0.49},{x:0.31,y:0.60},{x:0.43,y:0.62},{x:0.49,y:0.54},{x:0.51,y:0.44},{x:0.64,y:0.40},{x:0.71,y:0.49},{x:0.68,y:0.60},{x:0.56,y:0.62}] },
     { letter: "ܥ", name: "ʿe",    sound: "deep throat catch",                           englishLike: "no true English equivalent",
-      strokePath: [{x:0.46,y:0.37},{x:0.6,y:0.62},{x:0.8,y:0.66}] },
+      strokePath: [{x:0.40,y:0.40},{x:0.54,y:0.60},{x:0.78,y:0.62}] },
     { letter: "ܦ", name: "pe",    sound: "p, or f when softened",                       englishLike: "p — pen",
-      strokePath: [{x:0.6,y:0.31},{x:0.46,y:0.38},{x:0.49,y:0.48},{x:0.6,y:0.43},{x:0.72,y:0.64},{x:0.28,y:0.67}] },
+      strokePath: [{x:0.58,y:0.47},{x:0.46,y:0.46},{x:0.44,y:0.39},{x:0.52,y:0.33},{x:0.60,y:0.37},{x:0.66,y:0.49},{x:0.68,y:0.62},{x:0.32,y:0.62},{x:0.25,y:0.60}] },
     { letter: "ܨ", name: "sade",  sound: "emphatic s (said deeper in the throat)",      englishLike: "s — sun, heavier and darker",
-      strokePath: [{x:0.64,y:0.59},{x:0.38,y:0.67},{x:0.58,y:0.78},{x:0.35,y:0.87},{x:0.31,y:0.93}] },
+      strokePath: [{x:0.65,y:0.60},{x:0.56,y:0.64},{x:0.44,y:0.62},{x:0.42,y:0.69},{x:0.56,y:0.72},{x:0.65,y:0.78},{x:0.60,y:0.85},{x:0.25,y:0.86}] },
     { letter: "ܩ", name: "qop",   sound: "k, deep in the throat",                       englishLike: "k — kite, said further back",
-      strokePath: [{x:0.56,y:0.39},{x:0.75,y:0.54},{x:0.6,y:0.67},{x:0.27,y:0.68}] },
+      strokePath: [{x:0.40,y:0.42},{x:0.56,y:0.41},{x:0.69,y:0.46},{x:0.72,y:0.57},{x:0.66,y:0.62},{x:0.45,y:0.62},{x:0.37,y:0.57},{x:0.39,y:0.46},{x:0.40,y:0.62},{x:0.31,y:0.65}] },
     { letter: "ܪ", name: "resh",  sound: "rolled r",                                    englishLike: "rolled r, like Spanish 'r'",
-      strokePath: [{x:0.36,y:0.39},{x:0.49,y:0.39},{x:0.65,y:0.71}] },
+      strokePath: [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}] },
     { letter: "ܫ", name: "shin",  sound: "sh",                                          englishLike: "sh — shoe",
-      strokePath: [{x:0.41,y:0.4},{x:0.51,y:0.53},{x:0.65,y:0.65}] },
+      strokePath: [{x:0.37,y:0.42},{x:0.64,y:0.42},{x:0.50,y:0.43},{x:0.50,y:0.62},{x:0.28,y:0.61},{x:0.75,y:0.61}] },
     { letter: "ܬ", name: "taw",   sound: "t, or 'th' (as in \"thin\") when softened after a vowel", englishLike: "t — top (or th — thin)",
-      strokePath: [{x:0.42,y:0.2},{x:0.48,y:0.48},{x:0.67,y:0.53},{x:0.72,y:0.69}] },
+      strokePath: [{x:0.40,y:0.24},{x:0.47,y:0.41},{x:0.38,y:0.48},{x:0.35,y:0.58},{x:0.44,y:0.64},{x:0.51,y:0.58},{x:0.51,y:0.45},{x:0.56,y:0.41},{x:0.63,y:0.47},{x:0.68,y:0.63}] },
   ],
 
   // Elder Futhark (c. 150–800 CE): 24 runes in the traditional fuþark order.
