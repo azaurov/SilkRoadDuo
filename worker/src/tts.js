@@ -30,6 +30,8 @@ export const TTS_LANGS = {
   hebrew: { voice: "Charon", scriptRe: /[\u0590-\u05FF]/, azure: { locale: "he-IL", voice: "he-IL-AvriNeural" } },
   futhark: {
     voice: "Charon",
+    // Azure has no Old Norse voice; Icelandic is the closest living language (modern pronunciation).
+    azure: { locale: "is-IS", voice: "is-IS-GunnarNeural" },
     scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
     style: "Clear classical Old Norse pronunciation: j as y, þ as unvoiced th, ð as voiced th, long accented vowels, rolled r.",
   },

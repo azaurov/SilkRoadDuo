@@ -210,3 +210,9 @@ test("uses Azure for farsi and hebrew and rejects the wrong script", async () =>
     assert.equal(validateTtsParams(new URLSearchParams({ lang, text: "salam" })).ok, false);
   }
 });
+
+test("uses the Azure Icelandic voice for futhark", async () => {
+  const { fetchImpl } = recorder([AZ_AUDIO()]);
+  const resp = await handleTts(req("lang=futhark&text=" + encodeURIComponent("góðan dag")), AZ_ENV, { fetchImpl, cache: makeCache() });
+  assert.equal(resp.headers.get("X-TTS-Model"), "is-IS-GunnarNeural");
+});
