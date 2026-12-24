@@ -37,15 +37,31 @@ function recorder(plan) {
 
 test("validates lang, text length, and script", () => {
   assert.ok(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "բարև" })).ok);
+  assert.ok(validateTtsParams(new URLSearchParams({ lang: "arabic", text: "مَرْحَبًا" })).ok);
   assert.ok(validateTtsParams(new URLSearchParams({ lang: "futhark", text: "þrír" })).ok);
   assert.ok(validateTtsParams(new URLSearchParams({ lang: "aramaic", text: "shlama" })).ok);
   assert.ok(validateTtsParams(new URLSearchParams({ lang: "aramaic", text: "ʿe" })).ok);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "klingon", text: "բարև" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "hello" })).ok, false);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "arabic", text: "marhaba" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "futhark", text: "ᚦᚱᛁᚱ" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "aramaic", text: "ܫܠܡܐ" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "ա".repeat(81) })).ok, false);
+});
+
+test("synthesizes arabic text with speechMetadata.style and Charon voice", async () => {
+  const { calls, fetchImpl } = recorder([OK_AUDIO()]);
+  const resp = await handleTts(
+    req("lang=arabic&text=" + encodeURIComponent("فَاء"), { origin: "https://azaurov.github.io" }),
+    ENV,
+    { fetchImpl, cache: makeCache() }
+  );
+  assert.equal(resp.status, 200);
+  const part = calls[0].body.contents[0].parts[0];
+  assert.equal(part.text, "فَاء");
+  assert.match(part.speechMetadata?.style || "", /Arabic/);
+  assert.equal(calls[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
 });
 
 test("synthesizes aramaic text with speechMetadata.style and Charon voice", async () => {

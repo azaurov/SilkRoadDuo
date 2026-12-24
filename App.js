@@ -354,9 +354,7 @@ function ExerciseMCQ({ ex, lang, onAnswer, disabled, availableTtsLocales }) {
     };
     const isLatinCloud = LATIN_CLOUD_TTS_LANGS.has(lang.id);
     const cloudTtsText = isLatinCloud ? ex.word : ex.word_native;
-    const cloudTtsValid = isLatinCloud
-      ? /[A-Za-zÀ-ÿĀ-žþÞðÐʾʿ]/.test(cloudTtsText || "")
-      : /[\u0530-\u058F]/.test(cloudTtsText || "");
+    const cloudTtsValid = (CLOUD_TTS_SCRIPT_RE[lang.id] || /[\u0530-\u058F]/).test(cloudTtsText || "");
     if (CLOUD_TTS_LANGS.has(lang.id) && cloudTtsValid) {
       playCloudTts(lang.id, cloudTtsText, fallback);
       return;
@@ -801,10 +799,16 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-// Cloud TTS (Gemini TTS via Worker GET /tts) for languages without OS/browser voices (Armenian, Futhark, Aramaic).
+// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Futhark, Aramaic).
 const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
-const CLOUD_TTS_LANGS = new Set(["armenian", "futhark", "aramaic"]);
+const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "futhark", "aramaic"]);
 const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic"]);
+const CLOUD_TTS_SCRIPT_RE = {
+  armenian: /[\u0530-\u058F]/,
+  arabic: /[\u0600-\u06FF]/,
+  futhark: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
+  aramaic: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
+};
 let activeWebTtsAudio = null;
 let activeNativeTtsPlayer = null;
 function stopCloudTts() {
@@ -856,9 +860,7 @@ async function speakLetter(lang, entry) {
   };
   const isLatinCloud = LATIN_CLOUD_TTS_LANGS.has(lang.id);
   const letterTtsText = isLatinCloud ? (entry.spoken || entry.name) : entry.spoken;
-  const letterTtsValid = isLatinCloud
-    ? /[A-Za-zÀ-ÿĀ-žþÞðÐʾʿ]/.test(letterTtsText || "")
-    : /[\u0530-\u058F]/.test(letterTtsText || "");
+  const letterTtsValid = (CLOUD_TTS_SCRIPT_RE[lang.id] || /[\u0530-\u058F]/).test(letterTtsText || "");
   if (CLOUD_TTS_LANGS.has(lang.id) && letterTtsValid) {
     playCloudTts(lang.id, letterTtsText, fallback);
     return;

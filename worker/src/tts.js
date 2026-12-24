@@ -19,6 +19,11 @@ export const TTS_MODELS = [
 
 export const TTS_LANGS = {
   armenian: { voice: "Kore", scriptRe: /[\u0530-\u058F]/ },
+  arabic: {
+    voice: "Charon",
+    scriptRe: /[\u0600-\u06FF]/,
+    style: "Clear Modern Standard Arabic pronunciation: distinct emphatic consonants (sad, dad, ta, za), deep pharyngeal ha and ayn, uvular qaf, rolled ra, and accurate long vowels.",
+  },
   futhark: {
     voice: "Charon",
     scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
