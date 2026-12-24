@@ -24,7 +24,7 @@
     {
       "binding": "PROFILES_DB",
       "database_name": "silk-road-duo-profiles",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "31d9fa06-602a-4098-a8ae-a0ad64199f11"
     }
   ]
 }

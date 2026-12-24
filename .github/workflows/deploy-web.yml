@@ -32,10 +32,7 @@ jobs:
       - name: Build web bundle
         run: npm run build:web
         env:
-          EXPO_PUBLIC_GROQ_API_KEY: ${{ secrets.EXPO_PUBLIC_GROQ_API_KEY }}
-          EXPO_PUBLIC_GEMINI_API_KEY: ${{ secrets.EXPO_PUBLIC_GEMINI_API_KEY }}
-          EXPO_PUBLIC_OPENROUTER_API_KEY: ${{ secrets.EXPO_PUBLIC_OPENROUTER_API_KEY }}
-          EXPO_PUBLIC_LLM_BACKEND: openrouter
+          EXPO_PUBLIC_LESSON_PROXY_URL: https://silk-road-duo-battle.azaurov.workers.dev
           EXPO_PUBLIC_BATTLE_SERVER_URL: https://silk-road-duo-battle.azaurov.workers.dev
 
       - name: Upload Pages artifact
