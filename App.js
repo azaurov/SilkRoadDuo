@@ -22,12 +22,17 @@ import { buildPrompt } from "./assets/lib/lessonPrompt";
 import { ALPHABETS } from "./assets/lib/alphabets";
 import { cleanExercises } from "./assets/lib/lessonClean";
 import { futharkStaticLesson } from "./assets/lib/futharkStatic";
+import { staticLesson, hasStaticLesson } from "./assets/lib/staticLessons";
 import { toRunes } from "./assets/lib/runes";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 
 // EXPO_PUBLIC_LLM_BACKEND: "groq" (default) | "openrouter" | "gemini" | "local"
 const BACKEND = process.env.EXPO_PUBLIC_LLM_BACKEND || "groq";
+
+// Demo edition (EXPO_PUBLIC_DEMO=true): serves only bundled static starter lessons
+// and disables all network calls (AI lessons, cloud TTS, cloud sync, live battle).
+const IS_DEMO = process.env.EXPO_PUBLIC_DEMO === "true";
 
 // Lesson proxy (the Cloudflare Worker's /lesson route, see worker/src/lesson.js). When set, the
 // provider API keys live only on the server and the app sends {langId, topicId, personalization}.
@@ -239,6 +244,11 @@ async function lessonViaProxy(langId, topicId, personalization) {
 }
 
 async function fetchLesson(langId, topicId, personalization) {
+  if (IS_DEMO) {
+    const fixed = staticLesson(langId, topicId);
+    if (!fixed) throw new Error("This topic is available in the full version.");
+    return fixed;
+  }
   // Futhark numbers/greetings use a hand-checked curriculum (the AI gets Old Norse wrong there).
   if (langId === "futhark") {
     const fixed = futharkStaticLesson(topicId);
@@ -713,29 +723,44 @@ function TopicScreen({ lang, onSelect, onBack }) {
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: "center" }}>
           <Text style={styles.topicHeaderTitle}>{lang.emoji} {lang.name}</Text>
-          <Text style={styles.topicHeaderSub}>Choose a topic</Text>
+          <Text style={styles.topicHeaderSub}>{IS_DEMO ? "Demo starter topic" : "Choose a topic"}</Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-        <TouchableOpacity style={styles.topicCardRandom} onPress={() => onSelect(null)} activeOpacity={0.8}>
-          <Text style={{ fontSize: 28 }}>🎲</Text>
-          <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={styles.topicCardName}>Random Lesson</Text>
-            <Text style={styles.topicCardDesc}>Surprise me with mixed vocabulary</Text>
-          </View>
-          <Text style={[styles.langArrowText, { color: lang.color }]}>→</Text>
-        </TouchableOpacity>
-        {TOPICS.map((topic) => (
-          <TouchableOpacity key={topic.id} style={styles.topicCard} onPress={() => onSelect(topic.id)} activeOpacity={0.8}>
-            <Text style={{ fontSize: 26 }}>{topic.emoji}</Text>
+        {!IS_DEMO && (
+          <TouchableOpacity style={styles.topicCardRandom} onPress={() => onSelect(null)} activeOpacity={0.8}>
+            <Text style={{ fontSize: 28 }}>🎲</Text>
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={styles.topicCardName}>{topic.name}</Text>
-              <Text style={styles.topicCardDesc}>{topic.desc}</Text>
+              <Text style={styles.topicCardName}>Random Lesson</Text>
+              <Text style={styles.topicCardDesc}>Surprise me with mixed vocabulary</Text>
             </View>
             <Text style={[styles.langArrowText, { color: lang.color }]}>→</Text>
           </TouchableOpacity>
-        ))}
+        )}
+        {TOPICS.map((topic) => {
+          const locked = IS_DEMO && !hasStaticLesson(lang.id, topic.id);
+          return (
+            <TouchableOpacity
+              key={topic.id}
+              style={[styles.topicCard, locked && { opacity: 0.5 }]}
+              onPress={() => !locked && onSelect(topic.id)}
+              disabled={locked}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 26 }}>{locked ? "🔒" : topic.emoji}</Text>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <Text style={styles.topicCardName}>{topic.name}</Text>
+                <Text style={styles.topicCardDesc}>{locked ? "Full version" : topic.desc}</Text>
+              </View>
+              {IS_DEMO && !locked ? (
+                <Text style={{ fontSize: 11, fontWeight: "800", color: "#46A302", backgroundColor: "#E8F9D8", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>FREE</Text>
+              ) : (
+                <Text style={[styles.langArrowText, { color: locked ? "#AFAFAF" : lang.color }]}>{locked ? "🔒" : "→"}</Text>
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
     </SafeAreaView>
   );
@@ -792,7 +817,7 @@ function stopCloudTts() {
   }
 }
 function playCloudTts(langId, text, onFallback) {
-  if (!TTS_BASE_URL || !CLOUD_TTS_LANGS.has(langId) || !text) { onFallback(); return; }
+  if (IS_DEMO || !TTS_BASE_URL || !CLOUD_TTS_LANGS.has(langId) || !text) { onFallback(); return; }
   stopCloudTts();
   Speech.stop();
   const url = `${TTS_BASE_URL}/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(text)}`;
@@ -890,6 +915,9 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
 // dp (1/160 inch) on every platform, so this constant is physical-size-
 // consistent across devices without any PixelRatio conversion.
 const TRACE_HIT_RADIUS_PT = (1 / 2.54) * 160; // ≈ 63pt
+const TRACE_BUCKETS = 12;
+const TRACE_COMPLETE_RATIO = 0.8;
+const TRACE_BORDER_PX = 2;
 
 function tracePathLength(pts) {
   let total = 0;
@@ -922,6 +950,21 @@ function projectToPath(pts, cum, total, x, y) {
   return best;
 }
 
+// Mark coverage bucket(s) between prevT and t without letting a single jump
+// across a self-intersecting letter falsely fill the entire path.
+function markBuckets(targetSet, prevT, t) {
+  const toIdx = (v) => Math.max(0, Math.min(TRACE_BUCKETS - 1, Math.floor(v * TRACE_BUCKETS)));
+  const idx = toIdx(t);
+  if (prevT == null || Math.abs(t - prevT) > 0.35) {
+    targetSet.add(idx);
+    return;
+  }
+  const a = toIdx(prevT);
+  const lo = Math.min(a, idx);
+  const hi = Math.max(a, idx);
+  for (let k = lo; k <= hi; k++) targetSet.add(k);
+}
+
 // Small triangle arrowhead pointing along the local tangent at path
 // fraction `at` (0..1) — this is the "indicate the direction" affordance.
 function ArrowHead({ pts, cum, total, at, color }) {
@@ -948,25 +991,134 @@ function ArrowHead({ pts, cum, total, at, color }) {
 // monoline approximation (normalized 0..1 coordinates) — a practice aid,
 // not an authoritative calligraphic stroke order. Falls back to unguided
 // free tracing when no strokePath is supplied for a language yet.
-function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath }) {
+function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, measureRef, onTracingChange }) {
   const [paths, setPaths] = useState([]);
   const [progress, setProgress] = useState(0);
   const currentPath = useRef("");
-  const maxProgress = useRef(0);
+  const coveredBuckets = useRef(new Set());
+  const strokeBuckets = useRef(new Set());
+  const lastT = useRef(null);
+  const progressRef = useRef(0);
   const [, forceRender] = useState(0);
   // pageX/pageY (always populated, unlike locationX/Y which can come back
-  // unset in capture-phase handlers) minus this offset gives box-local coords.
+  // unset in capture-phase handlers on Android) minus this offset gives
+  // box-local coords. On web we read getBoundingClientRect() synchronously.
   const boxOffset = useRef({ x: 0, y: 0 });
+  const boxRef = useRef(null);
 
   const guided = Array.isArray(strokePath) && strokePath.length > 1;
   const pts = guided ? strokePath.map((p) => ({ x: p.x * size, y: p.y * size })) : null;
   const { total, cum } = guided ? tracePathLength(pts) : { total: 0, cum: [] };
-  const complete = guided && progress >= 0.92;
+  const complete = guided && progress >= TRACE_COMPLETE_RATIO;
 
-  const toLocal = (evt) => ({
-    x: evt.nativeEvent.pageX - boxOffset.current.x,
-    y: evt.nativeEvent.pageY - boxOffset.current.y,
-  });
+  const measureBox = useCallback(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    if (Platform.OS === "web" && typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      const sx = typeof window !== "undefined" ? window.scrollX || 0 : 0;
+      const sy = typeof window !== "undefined" ? window.scrollY || 0 : 0;
+      boxOffset.current = {
+        x: rect.left + sx + (el.clientLeft || TRACE_BORDER_PX),
+        y: rect.top + sy + (el.clientTop || TRACE_BORDER_PX),
+      };
+      return;
+    }
+    if (typeof el.measureInWindow === "function") {
+      el.measureInWindow((wx, wy) => {
+        if (typeof wx === "number" && typeof wy === "number") {
+          boxOffset.current = { x: wx + TRACE_BORDER_PX, y: wy + TRACE_BORDER_PX };
+        }
+      });
+    } else {
+      el.measure?.((x, y, width, height, pageX, pageY) => {
+        if (typeof pageX === "number" && typeof pageY === "number") {
+          boxOffset.current = { x: pageX + TRACE_BORDER_PX, y: pageY + TRACE_BORDER_PX };
+        }
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (measureRef) measureRef.current = measureBox;
+    return () => {
+      if (measureRef) measureRef.current = null;
+      onTracingChange?.(false);
+    };
+  }, [measureRef, measureBox, onTracingChange]);
+
+  const toLocal = (evt) => {
+    const el = boxRef.current;
+    if (Platform.OS === "web" && el && typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      const sx = typeof window !== "undefined" ? window.scrollX || 0 : 0;
+      const sy = typeof window !== "undefined" ? window.scrollY || 0 : 0;
+      const bl = el.clientLeft || TRACE_BORDER_PX;
+      const bt = el.clientTop || TRACE_BORDER_PX;
+      const iw = el.clientWidth || (size - bl * 2);
+      const ih = el.clientHeight || (size - bt * 2);
+      return {
+        x: ((evt.nativeEvent.pageX - sx - rect.left - bl) / iw) * size,
+        y: ((evt.nativeEvent.pageY - sy - rect.top - bt) / ih) * size,
+      };
+    }
+    return {
+      x: evt.nativeEvent.pageX - boxOffset.current.x,
+      y: evt.nativeEvent.pageY - boxOffset.current.y,
+    };
+  };
+
+  const finishStroke = () => {
+    // Snapshot before clearing: setPaths's updater can run after this
+    // function returns, by which point currentPath.current would already
+    // be "" — reading the ref inside the updater silently pushed empty
+    // strings (paths.length grew, but every path was invisible/empty).
+    const finished = currentPath.current;
+    currentPath.current = "";
+    lastT.current = null;
+    // Require at least one actual line segment — a bare tap (grant with
+    // no move) would otherwise push an invisible zero-length "traced" path.
+    if (finished.includes("L")) {
+      setPaths((prev) => [...prev, finished]);
+      if (guided) {
+        for (const b of strokeBuckets.current) coveredBuckets.current.add(b);
+        const ratio = coveredBuckets.current.size / TRACE_BUCKETS;
+        progressRef.current = ratio;
+        setProgress(ratio);
+      }
+    }
+    strokeBuckets.current = new Set();
+    onTracingChange?.(false);
+    forceRender((n) => n + 1);
+  };
+
+  const appendPoint = (x, y) => {
+    if (guided) {
+      const { dist, t } = projectToPath(pts, cum, total, x, y);
+      if (dist <= TRACE_HIT_RADIUS_PT) {
+        currentPath.current += currentPath.current
+          ? ` L${x.toFixed(1)},${y.toFixed(1)}`
+          : `M${x.toFixed(1)},${y.toFixed(1)}`;
+        markBuckets(strokeBuckets.current, lastT.current, t);
+        lastT.current = t;
+        const combined = new Set(coveredBuckets.current);
+        for (const b of strokeBuckets.current) combined.add(b);
+        const liveRatio = combined.size / TRACE_BUCKETS;
+        if (currentPath.current.includes("L") && liveRatio > progressRef.current) {
+          progressRef.current = liveRatio;
+          setProgress(liveRatio);
+        }
+      } else {
+        lastT.current = null;
+      }
+      // else: finger has wandered past the ~1cm guide tolerance — drop
+      // the point rather than recording an off-track line.
+    } else {
+      currentPath.current += currentPath.current
+        ? ` L${x.toFixed(1)},${y.toFixed(1)}`
+        : `M${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+  };
 
   const panResponder = useRef(
     PanResponder.create({
@@ -980,12 +1132,19 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath }) {
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: (evt) => {
+        onTracingChange?.(true);
+        measureBox();
+        strokeBuckets.current = new Set();
+        lastT.current = null;
         const { x, y } = toLocal(evt);
         if (guided) {
           const { dist, t } = projectToPath(pts, cum, total, x, y);
           if (dist <= TRACE_HIT_RADIUS_PT) {
             currentPath.current = `M${x.toFixed(1)},${y.toFixed(1)}`;
-            maxProgress.current = Math.max(maxProgress.current, t);
+            markBuckets(strokeBuckets.current, null, t);
+            lastT.current = t;
+          } else {
+            currentPath.current = "";
           }
         } else {
           currentPath.current = `M${x.toFixed(1)},${y.toFixed(1)}`;
@@ -994,78 +1153,63 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath }) {
       },
       onPanResponderMove: (evt) => {
         const { x, y } = toLocal(evt);
-        if (guided) {
-          const { dist, t } = projectToPath(pts, cum, total, x, y);
-          if (dist <= TRACE_HIT_RADIUS_PT) {
-            currentPath.current += currentPath.current
-              ? ` L${x.toFixed(1)},${y.toFixed(1)}`
-              : `M${x.toFixed(1)},${y.toFixed(1)}`;
-            maxProgress.current = Math.max(maxProgress.current, t);
-          }
-          // else: finger has wandered past the ~1cm guide tolerance — drop
-          // the point rather than recording an off-track line.
-        } else {
-          currentPath.current += ` L${x.toFixed(1)},${y.toFixed(1)}`;
-        }
+        appendPoint(x, y);
         forceRender((n) => n + 1);
       },
-      onPanResponderRelease: () => {
-        // Snapshot before clearing: setPaths's updater can run after this
-        // function returns, by which point currentPath.current would already
-        // be "" — reading the ref inside the updater silently pushed empty
-        // strings (paths.length grew, but every path was invisible/empty).
-        const finished = currentPath.current;
-        currentPath.current = "";
-        // Require at least one actual line segment — a bare tap (grant with
-        // no move) would otherwise push an invisible zero-length "traced" path.
-        if (finished.includes("L")) {
-          setPaths((prev) => [...prev, finished]);
-        }
-        if (guided) setProgress(maxProgress.current);
-        forceRender((n) => n + 1);
-      },
+      onPanResponderRelease: finishStroke,
+      onPanResponderTerminate: finishStroke,
     })
   ).current;
 
   const clear = () => {
     setPaths([]);
     setProgress(0);
-    maxProgress.current = 0;
+    progressRef.current = 0;
+    coveredBuckets.current = new Set();
+    strokeBuckets.current = new Set();
+    lastT.current = null;
     currentPath.current = "";
     forceRender((n) => n + 1);
   };
 
   const traced = paths.length > 0;
-  const boxRef = useRef(null);
-  const measureBox = () => {
-    boxRef.current?.measure((x, y, width, height, pageX, pageY) => {
-      boxOffset.current = { x: pageX, y: pageY };
-    });
-  };
-
   const guideColor = complete ? "#58CC02" : "#B0B0B0";
+  const pct = Math.min(100, Math.round(progress * 100));
 
   return (
     <View style={{ alignItems: "center" }}>
       <View
         ref={boxRef}
         onLayout={measureBox}
-        style={[styles.tracingBox, { width: size, height: size }]}
+        style={[
+          styles.tracingBox,
+          { width: size, height: size },
+          Platform.OS === "web" && { touchAction: "none", userSelect: "none", cursor: "crosshair" },
+        ]}
         {...panResponder.panHandlers}
       >
         {/* Always show the real glyph as a faint reference — the dashed
             strokePath overlay (when present) is a simplified directional
             practice aid, not a replacement for seeing the actual letter. */}
         <Text
+          selectable={false}
+          pointerEvents="none"
           style={[
             styles.tracingGuide,
             { fontSize: size * 0.65, lineHeight: size, color: "#00000022" },
             fontFamily && { fontFamily },
+            Platform.OS === "web" && { userSelect: "none", pointerEvents: "none" },
           ]}
         >
           {letter}
         </Text>
-        <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
+        <Svg
+          style={[StyleSheet.absoluteFill, Platform.OS === "web" && { pointerEvents: "none" }]}
+          pointerEvents="none"
+          width={size - TRACE_BORDER_PX * 2}
+          height={size - TRACE_BORDER_PX * 2}
+          viewBox={`0 0 ${size} ${size}`}
+        >
           {guided && (
             <>
               <Path
@@ -1093,10 +1237,15 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath }) {
           ) : null}
         </Svg>
       </View>
-      <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 }}>
         <TouchableOpacity style={[styles.btnSecondary, { paddingHorizontal: 20 }]} onPress={clear}>
           <Text style={styles.btnSecondaryText}>Clear</Text>
         </TouchableOpacity>
+        {guided && (
+          <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#46A302" : "#6B7280" }}>
+            {complete ? "100% ✓" : `${pct}%`}
+          </Text>
+        )}
       </View>
       <Text style={styles.tracingHint}>
         {guided
@@ -1111,8 +1260,11 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath }) {
 function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
   const letters = ALPHABETS[lang.id] || [];
   const entry = letters[letterIndex];
+  const [isTracing, setIsTracing] = useState(false);
+  const measureTraceRef = useRef(null);
   if (!entry) return null;
   const speak = () => speakLetter(lang, entry);
+  const remeasure = () => measureTraceRef.current?.();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -1127,7 +1279,15 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
         </View>
         <View style={{ width: 40 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, alignItems: "center", paddingBottom: 40 }}>
+      <ScrollView
+        scrollEnabled={!isTracing}
+        onScroll={remeasure}
+        onScrollEndDrag={remeasure}
+        onMomentumScrollEnd={remeasure}
+        scrollEventThrottle={100}
+        onContentSizeChange={remeasure}
+        contentContainerStyle={{ padding: 20, alignItems: "center", paddingBottom: 40 }}
+      >
         <View style={[styles.promptCard, { backgroundColor: lang.pale, borderColor: lang.color + "44", width: "100%" }]}>
           <Text style={[styles.letterBigGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }]}>
             {entry.letter}
@@ -1162,6 +1322,8 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
             fontFamily={lang.id === "futhark" ? "NotoSansRunic" : undefined}
             color={lang.color}
             strokePath={entry.strokePath}
+            measureRef={measureTraceRef}
+            onTracingChange={setIsTracing}
           />
         </View>
 
@@ -1859,7 +2021,7 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
           >
             <Text style={[styles.reloadBtnText, { fontSize: 16 }]}>{musicOn ? "⏸" : "▶"}</Text>
           </Pressable>
-          <Text style={styles.homeHeaderEyebrow}>THE SILK ROAD</Text>
+          <Text style={styles.homeHeaderEyebrow}>{IS_DEMO ? "THE SILK ROAD · DEMO" : "THE SILK ROAD"}</Text>
           <Text style={styles.homeTitle}>Language Lab</Text>
           <Text style={styles.homeSubtitle}>Nine Silk Road languages, one modern method</Text>
           {profile && (
@@ -1912,13 +2074,18 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
         </TouchableOpacity>
 
         {/* Battle button */}
-        <TouchableOpacity style={[styles.achieveBtn, { marginTop: 10 }]} onPress={onBattle} activeOpacity={0.8}>
-          <Text style={{ fontSize: 22 }}>⚔️</Text>
+        <TouchableOpacity
+          style={[styles.achieveBtn, { marginTop: 10 }, IS_DEMO && { opacity: 0.5 }]}
+          onPress={onBattle}
+          disabled={IS_DEMO}
+          activeOpacity={0.8}
+        >
+          <Text style={{ fontSize: 22 }}>{IS_DEMO ? "🔒" : "⚔️"}</Text>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.achieveBtnTitle}>Battle Mode</Text>
-            <Text style={styles.achieveBtnSub}>Race a friend to the finish</Text>
+            <Text style={styles.achieveBtnSub}>{IS_DEMO ? "Full version" : "Race a friend to the finish"}</Text>
           </View>
-          <Text style={styles.langArrowText}>→</Text>
+          <Text style={styles.langArrowText}>{IS_DEMO ? "🔒" : "→"}</Text>
         </TouchableOpacity>
 
         {/* Language cards */}
@@ -1961,7 +2128,7 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
           ))}
         </View>
 
-        <Text style={styles.footer}>Powered by AI · Fresh content each lesson</Text>
+        <Text style={styles.footer}>{IS_DEMO ? "Demo Edition · Offline starter lessons" : "Powered by AI · Fresh content each lesson"}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -2098,6 +2265,7 @@ export default function App() {
   };
 
   const handleRestoreProfile = async (profileId, syncToken) => {
+    if (IS_DEMO) return false;
     const data = await pullProfile(profileId, syncToken);
     if (!data) return false;
     const restored = await upsertProfileFromBackup(profileId, syncToken, data);
@@ -2200,7 +2368,7 @@ export default function App() {
         stats: newStats,
         achievements: newAchievementIds,
         ...(learningPatch || {}),
-      }).then((saved) => { if (saved) pushProfile(saved); })
+      }).then((saved) => { if (saved && !IS_DEMO) pushProfile(saved); })
         .catch((err) => console.warn("[profiles] persist failed:", err));
     }
     return newAchievements;

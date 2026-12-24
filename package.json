@@ -6,7 +6,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build:web": "expo export --platform web --output-dir dist && node scripts/patch-web-pwa.js dist"
+    "build:web": "expo export --platform web --output-dir dist && node scripts/patch-web-pwa.js dist",
+    "build:demo": "EXPO_PUBLIC_DEMO=true expo export --platform web --output-dir dist-demo && node scripts/patch-web-pwa.js dist-demo"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",
