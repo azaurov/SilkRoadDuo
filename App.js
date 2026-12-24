@@ -800,10 +800,10 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Farsi, Hebrew, Futhark, Aramaic, Uzbek, Bukharian).
+// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Farsi, Hebrew, Futhark, Aramaic, Uzbek, Bukharian, Sogdian).
 const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
-const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "farsi", "hebrew", "futhark", "aramaic", "uzbek", "bukharian"]);
-const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic", "uzbek"]);
+const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "farsi", "hebrew", "futhark", "aramaic", "uzbek", "bukharian", "sogdian"]);
+const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic", "uzbek", "sogdian"]);
 const CLOUD_TTS_SCRIPT_RE = {
   armenian: /[\u0530-\u058F]/,
   arabic: /[\u0600-\u06FF]/,
@@ -813,6 +813,7 @@ const CLOUD_TTS_SCRIPT_RE = {
   bukharian: /[\u0400-\u04FF]/,
   futhark: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
   aramaic: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
+  sogdian: /[A-Za-zÀ-ÿĀ-žʾʿβγδθ]/,
 };
 let activeWebTtsAudio = null;
 let activeNativeTtsPlayer = null;

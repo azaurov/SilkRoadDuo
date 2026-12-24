@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { handleTts, validateTtsParams, pcmToWav, TTS_MODELS } from "../src/tts.js";
+import { convert } from "../src/translit.js";
 
 const ENV = { GEMINI_API_KEY: "gem-secret-TEST" };
 const WAV_B64 = Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt ").toString("base64");
@@ -61,20 +62,6 @@ test("synthesizes arabic text with speechMetadata.style and Charon voice", async
   const part = calls[0].body.contents[0].parts[0];
   assert.equal(part.text, "فَاء");
   assert.match(part.speechMetadata?.style || "", /Arabic/);
-  assert.equal(calls[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
-});
-
-test("synthesizes aramaic text with speechMetadata.style and Charon voice", async () => {
-  const { calls, fetchImpl } = recorder([OK_AUDIO()]);
-  const resp = await handleTts(
-    req("lang=aramaic&text=shlama", { origin: "https://azaurov.github.io" }),
-    ENV,
-    { fetchImpl, cache: makeCache() }
-  );
-  assert.equal(resp.status, 200);
-  const part = calls[0].body.contents[0].parts[0];
-  assert.equal(part.text, "shlama");
-  assert.match(part.speechMetadata?.style || "", /Aramaic/);
   assert.equal(calls[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
 });
 
@@ -191,7 +178,6 @@ test("falls back to Gemini when Azure errors, throws, or returns nothing", async
 
 test("skips Azure for other languages and for a missing or malformed region", async () => {
   for (const [qs, env] of [
-    ["lang=aramaic&text=shlama", AZ_ENV],
     [undefined, { ...AZ_ENV, AZURE_SPEECH_REGION: "" }],
     [undefined, { ...AZ_ENV, AZURE_SPEECH_REGION: "evil.example/x" }],
   ]) {
@@ -227,4 +213,34 @@ test("uzbek and bukharian use Azure; only Azure gets the Russian letter mapping"
   assert.equal((await handleTts(req(qs), AZ_ENV, { fetchImpl: bk.fetchImpl, cache: makeCache() })).status, 200);
   assert.match(bk.calls[0].body, />Джура</);
   assert.equal(bk.calls[1].body.contents[0].parts[0].text, "Ҷӯра");
+});
+
+test("aramaic and sogdian are rewritten for Azure and never call Gemini", async () => {
+  for (const [lang, text, voice, spoken] of [
+    ["aramaic", "malka!", "he-IL-AvriNeural", "מַלְכָּא"],
+    ["sogdian", "δyw", "el-GR-NestorasNeural", "διου"],
+    ["sogdian", "šyr", "fa-IR-FaridNeural", "شیر"],
+  ]) {
+    const qs = `lang=${lang}&text=${encodeURIComponent(text)}`;
+    const { calls, fetchImpl } = recorder([AZ_AUDIO()]);
+    const resp = await handleTts(req(qs), AZ_ENV, { fetchImpl, cache: makeCache() });
+    assert.equal(resp.headers.get("X-TTS-Model"), voice);
+    assert.ok(calls[0].body.normalize("NFC").includes(`>${spoken.normalize("NFC")}<`), calls[0].body);
+    const failing = recorder([new Response("no", { status: 500 }), OK_AUDIO()]);
+    assert.equal((await handleTts(req(qs), AZ_ENV, { fetchImpl: failing.fetchImpl, cache: makeCache() })).status, 502);
+    assert.equal(failing.calls.length, 1);
+  }
+});
+
+test("every Aramaic and Sogdian letter name and starter word converts", async () => {
+  const load = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const { ALPHABETS } = new Function(load("../../assets/lib/alphabets.js").replace(/export /g, "") + ";return { ALPHABETS };")();
+  for (const lang of ["aramaic", "sogdian"]) {
+    for (const e of ALPHABETS[lang]) assert.ok(convert(lang, e.spoken || e.name), `${lang} ${e.name}`);
+    const src = load("../../assets/lib/staticLessons.js");
+    const block = src.slice(src.indexOf(`  ${lang}: {`), src.indexOf("phrases:", src.indexOf(`  ${lang}: {`)));
+    const words = [...block.matchAll(/\["([^"]+)", "[^"]*"\]/g)].map((m) => m[1]);
+    assert.ok(words.length > 5);
+    for (const w of words) assert.ok(convert(lang, w), `${lang} ${w}`);
+  }
 });

@@ -7,6 +7,8 @@
 // limit on cache misses, and Cloudflare edge caching (caches.default) so repeated words and the
 // 39 alphabet letters are synthesized once and served fast without burning quota.
 
+import { convert } from "./translit.js";
+
 export const ALLOWED_ORIGINS = [
   "https://azaurov.github.io",
   "http://localhost:8081",
@@ -47,11 +49,9 @@ export const TTS_LANGS = {
     scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
     style: "Clear classical Old Norse pronunciation: j as y, þ as unvoiced th, ð as voiced th, long accented vowels, rolled r.",
   },
-  aramaic: {
-    voice: "Charon",
-    scriptRe: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
-    style: "Clear Classical Syriac Aramaic pronunciation: Semitic emphatic consonants, deep pharyngeal h and ayin, uvular q, rolled r.",
-  },
+  // No Azure voice exists for these two: their text is rewritten first (translit.js). No Gemini.
+  aramaic: { scriptRe: /[A-Za-zÀ-ÿĀ-žʾʿ]/, translit: true },
+  sogdian: { scriptRe: /[A-Za-zÀ-ÿĀ-žʾʿβγδθ]/, translit: true },
 };
 
 const MAX_TEXT_LEN = 80;
@@ -124,7 +124,7 @@ function escapeXml(s) {
 }
 
 // Returns WAV bytes, or null on any failure so the caller can fall back to Gemini.
-export async function azureTts(env, { locale, voice, replace }, text, fetchImpl) {
+async function azureTts(env, { locale, voice, replace }, text, fetchImpl) {
   const key = env.AZURE_SPEECH_KEY?.trim();
   const region = env.AZURE_SPEECH_REGION?.trim().toLowerCase();
   // The region becomes part of the hostname the key is sent to, so accept only a bare region name.
@@ -193,6 +193,8 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
   const cacheKeyUrl = new URL(url.origin + "/tts");
   cacheKeyUrl.searchParams.set("lang", lang);
   cacheKeyUrl.searchParams.set("text", text);
+  // Keeps audio cached from the previous (Gemini) voice from being served.
+  if (TTS_LANGS[lang].translit) cacheKeyUrl.searchParams.set("v", "2");
   const cacheKey = new Request(cacheKeyUrl.toString(), { method: "GET" });
 
   if (cache) {
@@ -212,7 +214,14 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
     if (!success) return fail(429, "too many tts requests; wait a moment", { ...headers, "Retry-After": "60" });
   }
 
-  const { azure } = TTS_LANGS[lang];
+  const { azure, translit } = TTS_LANGS[lang];
+  if (translit) {
+    const converted = convert(lang, text);
+    if (!converted) return fail(400, "cannot convert this text", headers);
+    const bytes = await azureTts(env, converted, converted.spoken, fetchImpl);
+    if (!bytes) return fail(502, "TTS backend failed", headers);
+    return audioResponse(bytes, "audio/wav", converted.voice, headers, cache, cacheKey);
+  }
   if (azure) {
     const bytes = await azureTts(env, azure, text, fetchImpl);
     if (bytes) return audioResponse(bytes, "audio/wav", azure.voice, headers, cache, cacheKey);
