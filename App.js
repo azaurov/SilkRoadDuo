@@ -341,8 +341,12 @@ function ExerciseMCQ({ ex, lang, onAnswer, disabled, availableTtsLocales }) {
         Speech.speak(ex.word, {});
       }
     };
-    if (CLOUD_TTS_LANGS.has(lang.id) && /[\u0530-\u058F]/.test(ex.word_native || "")) {
-      playCloudTts(lang.id, ex.word_native, fallback);
+    const cloudTtsText = lang.id === "futhark" ? ex.word : ex.word_native;
+    const cloudTtsValid = lang.id === "futhark"
+      ? /[A-Za-zÀ-ÿĀ-žþÞðÐ]/.test(cloudTtsText || "")
+      : /[\u0530-\u058F]/.test(cloudTtsText || "");
+    if (CLOUD_TTS_LANGS.has(lang.id) && cloudTtsValid) {
+      playCloudTts(lang.id, cloudTtsText, fallback);
       return;
     }
     fallback();
@@ -770,9 +774,9 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-// Cloud TTS (Gemini TTS via Worker GET /tts) for languages without OS/browser voices (Armenian).
+// Cloud TTS (Gemini TTS via Worker GET /tts) for languages without OS/browser voices (Armenian, Futhark).
 const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
-const CLOUD_TTS_LANGS = new Set(["armenian"]);
+const CLOUD_TTS_LANGS = new Set(["armenian", "futhark"]);
 let activeWebTtsAudio = null;
 let activeNativeTtsPlayer = null;
 function stopCloudTts() {
@@ -822,8 +826,12 @@ async function speakLetter(lang, entry) {
     }
     Speech.speak(entry.name, { language: "en-US" });
   };
-  if (CLOUD_TTS_LANGS.has(lang.id) && entry.spoken && /[\u0530-\u058F]/.test(entry.spoken)) {
-    playCloudTts(lang.id, entry.spoken, fallback);
+  const letterTtsText = lang.id === "futhark" ? (entry.spoken || entry.name) : entry.spoken;
+  const letterTtsValid = lang.id === "futhark"
+    ? /[A-Za-zÀ-ÿĀ-žþÞðÐ]/.test(letterTtsText || "")
+    : /[\u0530-\u058F]/.test(letterTtsText || "");
+  if (CLOUD_TTS_LANGS.has(lang.id) && letterTtsValid) {
+    playCloudTts(lang.id, letterTtsText, fallback);
     return;
   }
   await fallback();

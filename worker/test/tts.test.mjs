@@ -35,12 +35,28 @@ function recorder(plan) {
   return { calls, fetchImpl };
 }
 
-test("validates lang, text length, and Armenian script", () => {
+test("validates lang, text length, and script", () => {
   assert.ok(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "բարև" })).ok);
+  assert.ok(validateTtsParams(new URLSearchParams({ lang: "futhark", text: "þrír" })).ok);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "klingon", text: "բարև" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "hello" })).ok, false);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "futhark", text: "ᚦᚱᛁᚱ" })).ok, false);
   assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "ա".repeat(81) })).ok, false);
+});
+
+test("synthesizes futhark Old Norse text with speechMetadata.style and Charon voice", async () => {
+  const { calls, fetchImpl } = recorder([OK_AUDIO()]);
+  const resp = await handleTts(
+    req("lang=futhark&text=" + encodeURIComponent("góðan dag"), { origin: "https://azaurov.github.io" }),
+    ENV,
+    { fetchImpl, cache: makeCache() }
+  );
+  assert.equal(resp.status, 200);
+  const part = calls[0].body.contents[0].parts[0];
+  assert.equal(part.text, "góðan dag");
+  assert.match(part.speechMetadata?.style || "", /Old Norse/);
+  assert.equal(calls[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
 });
 
 test("synthesizes bare Armenian text, returns audio/wav, and never leaks the key", async () => {

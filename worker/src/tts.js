@@ -19,6 +19,11 @@ export const TTS_MODELS = [
 
 export const TTS_LANGS = {
   armenian: { voice: "Kore", scriptRe: /[\u0530-\u058F]/ },
+  futhark: {
+    voice: "Charon",
+    scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
+    style: "Clear classical Old Norse pronunciation: j as y, þ as unvoiced th, ð as voiced th, long accented vowels, rolled r.",
+  },
 };
 
 const MAX_TEXT_LEN = 80;
@@ -50,7 +55,7 @@ export function validateTtsParams(searchParams) {
   if (text.length > MAX_TEXT_LEN) return { ok: false, error: "text too long" };
   if (!cfg.scriptRe.test(text)) return { ok: false, error: "text must use native script" };
 
-  return { ok: true, value: { lang, text, voice: cfg.voice } };
+  return { ok: true, value: { lang, text, voice: cfg.voice, style: cfg.style } };
 }
 
 function base64ToBytes(b64) {
@@ -97,7 +102,7 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
   const checked = validateTtsParams(url.searchParams);
   if (!checked.ok) return fail(400, checked.error, headers);
 
-  const { lang, text, voice } = checked.value;
+  const { lang, text, voice, style } = checked.value;
   // Normalize cache key so query parameter order or extra params don't fragment the cache.
   const cacheKeyUrl = new URL(url.origin + "/tts");
   cacheKeyUrl.searchParams.set("lang", lang);
@@ -134,8 +139,9 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            // Bare native text avoids the model speaking English framing instructions aloud.
-            contents: [{ parts: [{ text }] }],
+            // Bare native text avoids the model speaking English framing instructions aloud;
+            // optional speechMetadata.style guides pronunciation (e.g., Old Norse in Latin script).
+            contents: [{ parts: [style ? { text, speechMetadata: { style } } : { text }] }],
             generationConfig: {
               responseModalities: ["AUDIO"],
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
