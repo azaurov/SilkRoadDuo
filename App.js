@@ -7,7 +7,7 @@ import {
 import Svg, { Path } from "react-native-svg";
 import * as Speech from "expo-speech";
 import * as Updates from "expo-updates";
-import { useAudioPlayer } from "expo-audio";
+import { useAudioPlayer, createAudioPlayer } from "expo-audio";
 import { SafeAreaView, SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import {
@@ -331,13 +331,21 @@ function ExerciseMCQ({ ex, lang, onAnswer, disabled, availableTtsLocales }) {
   };
 
   const speak = () => {
+    stopCloudTts();
     Speech.stop();
     if (lang.id === "bukharian") { speakBukharianWord(ex.word_native || ex.word, ex.word); return; }
-    if (nativeVoiceAvailable) {
-      Speech.speak(lang.id === "futhark" ? ex.word : (ex.word_native || ex.word), { language: ttsLocale });
-    } else {
-      Speech.speak(ex.word, {});
+    const fallback = () => {
+      if (nativeVoiceAvailable) {
+        Speech.speak(lang.id === "futhark" ? ex.word : (ex.word_native || ex.word), { language: ttsLocale });
+      } else {
+        Speech.speak(ex.word, {});
+      }
+    };
+    if (CLOUD_TTS_LANGS.has(lang.id) && /[\u0530-\u058F]/.test(ex.word_native || "")) {
+      playCloudTts(lang.id, ex.word_native, fallback);
+      return;
     }
+    fallback();
   };
 
   const optStyle = (opt) => {
@@ -762,18 +770,63 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-async function speakLetter(lang, entry) {
-  Speech.stop();
-  const candidates = LETTER_VOICE_FALLBACKS[lang.id]
-    || (LETTER_VOICE[lang.id] ? [{ loc: LETTER_VOICE[lang.id], useSpoken: true }] : []);
-  for (const { loc, useSpoken } of candidates) {
-    if (await deviceHasVoice(loc.split("-")[0])) {
-      const text = useSpoken ? (entry.spoken || entry.letter) : entry.letter.split(" ").pop();
-      Speech.speak(text, { language: loc });
-      return;
-    }
+// Cloud TTS (Gemini TTS via Worker GET /tts) for languages without OS/browser voices (Armenian).
+const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
+const CLOUD_TTS_LANGS = new Set(["armenian"]);
+let activeWebTtsAudio = null;
+let activeNativeTtsPlayer = null;
+function stopCloudTts() {
+  if (activeWebTtsAudio) {
+    try { activeWebTtsAudio.pause(); activeWebTtsAudio.currentTime = 0; } catch {}
+    activeWebTtsAudio = null;
   }
-  Speech.speak(entry.name, { language: "en-US" });
+  if (activeNativeTtsPlayer) {
+    try { activeNativeTtsPlayer.pause(); activeNativeTtsPlayer.remove(); } catch {}
+    activeNativeTtsPlayer = null;
+  }
+}
+function playCloudTts(langId, text, onFallback) {
+  if (!TTS_BASE_URL || !CLOUD_TTS_LANGS.has(langId) || !text) { onFallback(); return; }
+  stopCloudTts();
+  Speech.stop();
+  const url = `${TTS_BASE_URL}/tts?lang=${encodeURIComponent(langId)}&text=${encodeURIComponent(text)}`;
+  if (Platform.OS === "web" && typeof Audio !== "undefined") {
+    const audio = new Audio(url);
+    activeWebTtsAudio = audio;
+    audio.onerror = () => { if (activeWebTtsAudio === audio) { activeWebTtsAudio = null; onFallback(); } };
+    audio.onended = () => { if (activeWebTtsAudio === audio) activeWebTtsAudio = null; };
+    audio.play().catch(() => { if (activeWebTtsAudio === audio) { activeWebTtsAudio = null; onFallback(); } });
+    return;
+  }
+  try {
+    const player = createAudioPlayer({ uri: url });
+    activeNativeTtsPlayer = player;
+    player.play();
+  } catch {
+    onFallback();
+  }
+}
+
+async function speakLetter(lang, entry) {
+  stopCloudTts();
+  Speech.stop();
+  const fallback = async () => {
+    const candidates = LETTER_VOICE_FALLBACKS[lang.id]
+      || (LETTER_VOICE[lang.id] ? [{ loc: LETTER_VOICE[lang.id], useSpoken: true }] : []);
+    for (const { loc, useSpoken } of candidates) {
+      if (await deviceHasVoice(loc.split("-")[0])) {
+        const text = useSpoken ? (entry.spoken || entry.letter) : entry.letter.split(" ").pop();
+        Speech.speak(text, { language: loc });
+        return;
+      }
+    }
+    Speech.speak(entry.name, { language: "en-US" });
+  };
+  if (CLOUD_TTS_LANGS.has(lang.id) && entry.spoken && /[\u0530-\u058F]/.test(entry.spoken)) {
+    playCloudTts(lang.id, entry.spoken, fallback);
+    return;
+  }
+  await fallback();
 }
 
 /* ─── Alphabet: letter grid ─────────────────────────────────────────────── */

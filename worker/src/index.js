@@ -1,5 +1,6 @@
 export { BattleRoom } from "./battleRoom.js";
 import { handleLesson } from "./lesson.js";
+import { handleTts } from "./tts.js";
 
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L — avoids code confusion
 const CODE_RE = /^\/room\/([A-Z0-9]{4,8})$/i;
@@ -73,8 +74,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // /lesson has its own (restricted) CORS and must be matched before the generic OPTIONS reply below.
+    // /lesson and /tts have their own (restricted) CORS and must be matched before the generic OPTIONS reply below.
     if (url.pathname === "/lesson") return handleLesson(request, env);
+    if (url.pathname === "/tts") return handleTts(request, env);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders() });

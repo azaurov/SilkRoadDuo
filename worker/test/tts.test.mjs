@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { handleTts, validateTtsParams, pcmToWav, TTS_MODELS } from "../src/tts.js";
+
+const ENV = { GEMINI_API_KEY: "gem-secret-TEST" };
+const WAV_B64 = Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt ").toString("base64");
+const OK_AUDIO = (mimeType = "audio/wav", data = WAV_B64) =>
+  new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType, data } }] } }] }), { status: 200 });
+
+function req(qs = "lang=armenian&text=%D5%A2%D5%A1%D6%80%D6%87", { method = "GET", origin, ip = "1.2.3.4" } = {}) {
+  const headers = { "CF-Connecting-IP": ip };
+  if (origin) headers.Origin = origin;
+  return new Request(`https://w.example/tts?${qs}`, { method, headers });
+}
+
+function makeCache() {
+  const store = new Map();
+  return {
+    store,
+    async match(k) { const r = store.get(k.url); return r ? r.clone() : undefined; },
+    async put(k, r) { store.set(k.url, r.clone()); },
+  };
+}
+
+function recorder(plan) {
+  const calls = [];
+  const fetchImpl = async (url, opts) => {
+    calls.push({ url, opts, body: JSON.parse(opts.body) });
+    const s = plan[Math.min(calls.length - 1, plan.length - 1)];
+    if (s instanceof Error) throw s;
+    return s.clone();
+  };
+  return { calls, fetchImpl };
+}
+
+test("validates lang, text length, and Armenian script", () => {
+  assert.ok(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "բարև" })).ok);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "klingon", text: "բարև" })).ok, false);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "" })).ok, false);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "hello" })).ok, false);
+  assert.equal(validateTtsParams(new URLSearchParams({ lang: "armenian", text: "ա".repeat(81) })).ok, false);
+});
+
+test("synthesizes bare Armenian text, returns audio/wav, and never leaks the key", async () => {
+  const { calls, fetchImpl } = recorder([OK_AUDIO()]);
+  const cache = makeCache();
+  const resp = await handleTts(req(undefined, { origin: "https://azaurov.github.io" }), ENV, { fetchImpl, cache });
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("Content-Type"), "audio/wav");
+  assert.equal(resp.headers.get("Access-Control-Allow-Origin"), "https://azaurov.github.io");
+  assert.equal(resp.headers.get("X-TTS-Cache"), "MISS");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.includes(TTS_MODELS[0]));
+  assert.equal(calls[0].body.contents[0].parts[0].text, "բարև");
+  assert.equal(Buffer.from(await resp.arrayBuffer()).toString("base64"), WAV_B64);
+
+  // Second request hits edge cache without calling Gemini again.
+  const hit = await handleTts(req(undefined, { origin: "https://azaurov.github.io" }), ENV, { fetchImpl, cache });
+  assert.equal(hit.status, 200);
+  assert.equal(hit.headers.get("X-TTS-Cache"), "HIT");
+  assert.equal(calls.length, 1);
+});
+
+test("falls back from lite model to full model on failure and wraps raw L16 PCM in WAV", async () => {
+  const pcm = Buffer.from([1, 0, 2, 0, 3, 0, 4, 0]).toString("base64");
+  const { calls, fetchImpl } = recorder([
+    new Response(JSON.stringify({ error: { message: "quota" } }), { status: 429 }),
+    OK_AUDIO("audio/L16;codec=pcm;rate=24000", pcm),
+  ]);
+  const resp = await handleTts(req(), ENV, { fetchImpl, cache: makeCache() });
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("Content-Type"), "audio/wav");
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].url.includes(TTS_MODELS[1]));
+  const buf = Buffer.from(await resp.arrayBuffer());
+  assert.equal(buf.slice(0, 4).toString("ascii"), "RIFF");
+  assert.equal(buf.length, 44 + 8);
+});
+
+test("enforces origin allow-list, method, missing key, rate limit, and hides API key on errors", async () => {
+  const { calls, fetchImpl } = recorder([new Response(JSON.stringify({ error: { message: "boom" } }), { status: 500 })]);
+  assert.equal((await handleTts(req(undefined, { origin: "https://evil.example" }), ENV, { fetchImpl, cache: makeCache() })).status, 403);
+  assert.equal((await handleTts(req(undefined, { method: "OPTIONS", origin: "https://azaurov.github.io" }), ENV, { fetchImpl, cache: makeCache() })).status, 204);
+  assert.equal((await handleTts(req(undefined, { method: "POST" }), ENV, { fetchImpl, cache: makeCache() })).status, 405);
+  assert.equal((await handleTts(req(), {}, { fetchImpl, cache: makeCache() })).status, 503);
+  const limited = await handleTts(req(), { ...ENV, TTS_LIMITER: { limit: async () => ({ success: false }) } }, { fetchImpl, cache: makeCache() });
+  assert.equal(limited.status, 429);
+  const err = await handleTts(req(), ENV, { fetchImpl, cache: makeCache() });
+  assert.equal(err.status, 502);
+  assert.ok(!(await err.text()).includes(ENV.GEMINI_API_KEY));
+  assert.equal(calls.length, 2);
+});
+
+test("pcmToWav writes a valid 44-byte header", () => {
+  const wav = pcmToWav(new Uint8Array(100), 24000, 1, 16);
+  assert.equal(wav.length, 144);
+  assert.equal(Buffer.from(wav.slice(0, 4)).toString("ascii"), "RIFF");
+  assert.equal(Buffer.from(wav.slice(8, 12)).toString("ascii"), "WAVE");
+});
+
+test("index.js routes /tts before generic OPTIONS reply", () => {
+  const src = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const ttsAt = src.indexOf('url.pathname === "/tts"');
+  const optionsAt = src.indexOf('request.method === "OPTIONS"');
+  assert.ok(ttsAt > 0 && optionsAt > 0 && ttsAt < optionsAt);
+  assert.match(src, /import \{ handleTts \} from "\.\/tts\.js"/);
+});
