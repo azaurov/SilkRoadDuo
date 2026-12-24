@@ -27,7 +27,7 @@ function makeCache() {
 function recorder(plan) {
   const calls = [];
   const fetchImpl = async (url, opts) => {
-    calls.push({ url, opts, body: JSON.parse(opts.body) });
+    calls.push({ url, opts, body: opts.body.startsWith("<") ? opts.body : JSON.parse(opts.body) });
     const s = plan[Math.min(calls.length - 1, plan.length - 1)];
     if (s instanceof Error) throw s;
     return s.clone();
@@ -155,4 +155,49 @@ test("index.js routes /tts before generic OPTIONS reply", () => {
   const optionsAt = src.indexOf('request.method === "OPTIONS"');
   assert.ok(ttsAt > 0 && optionsAt > 0 && ttsAt < optionsAt);
   assert.match(src, /import \{ handleTts \} from "\.\/tts\.js"/);
+});
+
+const AZ_ENV = { ...ENV, AZURE_SPEECH_KEY: "az-secret-TEST", AZURE_SPEECH_REGION: "eastus" };
+const AZ_AUDIO = () => new Response(Buffer.from("RIFFazure"), { status: 200 });
+
+test("uses Azure first for arabic and armenian, with escaped SSML and caching", async () => {
+  for (const [qs, voice] of [
+    ["lang=arabic&text=" + encodeURIComponent("فَاء <&>"), "ar-SA-HamedNeural"],
+    ["lang=armenian&text=" + encodeURIComponent("բարև"), "hy-AM-AnahitNeural"],
+  ]) {
+    const { calls, fetchImpl } = recorder([AZ_AUDIO()]);
+    const cache = makeCache();
+    const resp = await handleTts(req(qs), AZ_ENV, { fetchImpl, cache });
+    assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get("X-TTS-Model"), voice);
+    assert.equal(calls[0].url, "https://eastus.tts.speech.microsoft.com/cognitiveservices/v1");
+    assert.equal(calls[0].opts.headers["Ocp-Apim-Subscription-Key"], "az-secret-TEST");
+    assert.ok(calls[0].body.includes(voice));
+    assert.ok(!calls[0].body.includes("<&>"));
+    assert.equal((await handleTts(req(qs), AZ_ENV, { fetchImpl, cache })).headers.get("X-TTS-Cache"), "HIT");
+    assert.equal(calls.length, 1);
+  }
+});
+
+test("falls back to Gemini when Azure errors, throws, or returns nothing", async () => {
+  for (const failure of [new Response("no", { status: 401 }), new Error("down"), new Response(null, { status: 200 })]) {
+    const { calls, fetchImpl } = recorder([failure, OK_AUDIO()]);
+    const resp = await handleTts(req(), AZ_ENV, { fetchImpl, cache: makeCache() });
+    assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get("X-TTS-Model"), TTS_MODELS[0]);
+    assert.equal(calls.length, 2);
+  }
+});
+
+test("skips Azure for other languages and for a missing or malformed region", async () => {
+  for (const [qs, env] of [
+    ["lang=aramaic&text=shlama", AZ_ENV],
+    [undefined, { ...AZ_ENV, AZURE_SPEECH_REGION: "" }],
+    [undefined, { ...AZ_ENV, AZURE_SPEECH_REGION: "evil.example/x" }],
+  ]) {
+    const { calls, fetchImpl } = recorder([OK_AUDIO()]);
+    assert.equal((await handleTts(req(qs), env, { fetchImpl, cache: makeCache() })).status, 200);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /generativelanguage/);
+  }
 });

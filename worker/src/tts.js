@@ -1,6 +1,7 @@
 // GET /tts?lang=armenian&text=<native-script> -- synthesizes short native-script pronunciations
-// via Gemini TTS so languages lacking OS/browser voices (e.g., Armenian) get real speech on web,
-// iOS, and Android while keeping GEMINI_API_KEY strictly on the server.
+// so languages lacking OS/browser voices (e.g., Armenian) get real speech on web, iOS, and Android
+// while keeping provider keys strictly on the server. Languages with an Azure voice use Azure
+// Speech first (AZURE_SPEECH_KEY + AZURE_SPEECH_REGION) and fall back to Gemini TTS.
 //
 // Deliberately narrow: allowlisted languages, script-checked text, capped length, per-IP rate
 // limit on cache misses, and Cloudflare edge caching (caches.default) so repeated words and the
@@ -18,9 +19,10 @@ export const TTS_MODELS = [
 ];
 
 export const TTS_LANGS = {
-  armenian: { voice: "Kore", scriptRe: /[\u0530-\u058F]/ },
+  armenian: { voice: "Kore", scriptRe: /[\u0530-\u058F]/, azure: { locale: "hy-AM", voice: "hy-AM-AnahitNeural" } },
   arabic: {
     voice: "Charon",
+    azure: { locale: "ar-SA", voice: "ar-SA-HamedNeural" },
     scriptRe: /[\u0600-\u06FF]/,
     style: "Clear Modern Standard Arabic pronunciation: distinct emphatic consonants (sad, dad, ta, za), deep pharyngeal ha and ayn, uvular qaf, rolled ra, and accurate long vowels.",
   },
@@ -38,6 +40,7 @@ export const TTS_LANGS = {
 
 const MAX_TEXT_LEN = 80;
 const CACHE_MAX_AGE = 604800; // 7 days
+const AZURE_TIMEOUT_MS = 6000;
 
 function cors(origin) {
   return {
@@ -100,6 +103,62 @@ export function pcmToWav(pcmBytes, sampleRate = 24000, channels = 1, bitsPerSamp
   return wav;
 }
 
+function escapeXml(s) {
+  return s.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+// Returns WAV bytes, or null on any failure so the caller can fall back to Gemini.
+async function azureTts(env, { locale, voice }, text, fetchImpl) {
+  const key = env.AZURE_SPEECH_KEY?.trim();
+  const region = env.AZURE_SPEECH_REGION?.trim().toLowerCase();
+  // The region becomes part of the hostname the key is sent to, so accept only a bare region name.
+  if (!key || !region || !/^[a-z0-9]+$/.test(region)) return null;
+  try {
+    const resp = await fetchImpl(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: "POST",
+      headers: {
+        "Ocp-Apim-Subscription-Key": key,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+        "User-Agent": "silk-road-duo",
+      },
+      body: `<speak version="1.0" xml:lang="${locale}"><voice name="${voice}">${escapeXml(text)}</voice></speak>`,
+      signal: AbortSignal.timeout(AZURE_TIMEOUT_MS),
+    });
+    if (!resp.ok) {
+      console.warn(`azure tts failed: HTTP ${resp.status}`);
+      return null;
+    }
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    return bytes.length ? bytes : null;
+  } catch {
+    console.warn("azure tts failed: network error or timeout");
+    return null;
+  }
+}
+
+async function audioResponse(bytes, contentType, model, headers, cache, cacheKey) {
+  const audioResp = new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": `public, max-age=${CACHE_MAX_AGE}`,
+      "X-TTS-Model": model,
+      "X-TTS-Cache": "MISS",
+      ...headers,
+    },
+  });
+  if (cache) {
+    try {
+      // Cache with wildcard CORS so any allowed origin can clone it safely on hit.
+      const toCache = audioResp.clone();
+      toCache.headers.set("Access-Control-Allow-Origin", "*");
+      await cache.put(cacheKey, toCache);
+    } catch {}
+  }
+  return audioResp;
+}
+
 export async function handleTts(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
   const origin = request.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.includes(origin)) return fail(403, "origin not allowed", {});
@@ -134,6 +193,12 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const { success } = await limiter.limit({ key: ip });
     if (!success) return fail(429, "too many tts requests; wait a moment", { ...headers, "Retry-After": "60" });
+  }
+
+  const { azure } = TTS_LANGS[lang];
+  if (azure) {
+    const bytes = await azureTts(env, azure, text, fetchImpl);
+    if (bytes) return audioResponse(bytes, "audio/wav", azure.voice, headers, cache, cacheKey);
   }
 
   if (!env.GEMINI_API_KEY) return fail(503, "TTS backend is not configured", headers);
@@ -175,25 +240,7 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
         audioBytes = pcmToWav(audioBytes, rateMatch ? Number(rateMatch[1]) : 24000);
         contentType = "audio/wav";
       }
-      const audioResp = new Response(audioBytes, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": `public, max-age=${CACHE_MAX_AGE}`,
-          "X-TTS-Model": model,
-          "X-TTS-Cache": "MISS",
-          ...headers,
-        },
-      });
-      if (cache) {
-        try {
-          // Cache with wildcard CORS so any allowed origin can clone it safely on hit.
-          const toCache = audioResp.clone();
-          toCache.headers.set("Access-Control-Allow-Origin", "*");
-          await cache.put(cacheKey, toCache);
-        } catch {}
-      }
-      return audioResp;
+      return audioResponse(audioBytes, contentType, model, headers, cache, cacheKey);
     }
 
     lastStatus = resp.status >= 400 ? resp.status : 502;
