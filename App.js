@@ -799,18 +799,22 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Futhark, Aramaic).
+// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Farsi, Hebrew, Futhark, Aramaic).
 const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
-const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "futhark", "aramaic"]);
+const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "farsi", "hebrew", "futhark", "aramaic"]);
 const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic"]);
 const CLOUD_TTS_SCRIPT_RE = {
   armenian: /[\u0530-\u058F]/,
   arabic: /[\u0600-\u06FF]/,
+  farsi: /[\u0600-\u06FF]/,
+  hebrew: /[\u0590-\u05FF]/,
   futhark: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
   aramaic: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
 };
 let activeWebTtsAudio = null;
 let activeNativeTtsPlayer = null;
+// Longer than the Worker's Azure timeout plus a Gemini retry.
+const NATIVE_TTS_TIMEOUT_MS = 12000;
 function stopCloudTts() {
   if (activeWebTtsAudio) {
     try { activeWebTtsAudio.pause(); activeWebTtsAudio.currentTime = 0; } catch {}
@@ -837,6 +841,19 @@ function playCloudTts(langId, text, onFallback) {
   try {
     const player = createAudioPlayer({ uri: url });
     activeNativeTtsPlayer = player;
+    // A failed download doesn't throw: watch for the player's error event, or never loading.
+    let timer = null;
+    const fail = () => {
+      clearTimeout(timer);
+      if (activeNativeTtsPlayer !== player) return; // superseded or already handled
+      stopCloudTts();
+      onFallback();
+    };
+    timer = setTimeout(fail, NATIVE_TTS_TIMEOUT_MS);
+    player.addListener("playbackStatusUpdate", (status) => {
+      if (status.error) fail();
+      else if (status.isLoaded) clearTimeout(timer);
+    });
     player.play();
   } catch {
     onFallback();

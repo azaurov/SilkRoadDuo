@@ -26,6 +26,8 @@ export const TTS_LANGS = {
     scriptRe: /[\u0600-\u06FF]/,
     style: "Clear Modern Standard Arabic pronunciation: distinct emphatic consonants (sad, dad, ta, za), deep pharyngeal ha and ayn, uvular qaf, rolled ra, and accurate long vowels.",
   },
+  farsi: { voice: "Charon", scriptRe: /[\u0600-\u06FF]/, azure: { locale: "fa-IR", voice: "fa-IR-FaridNeural" } },
+  hebrew: { voice: "Charon", scriptRe: /[\u0590-\u05FF]/, azure: { locale: "he-IL", voice: "he-IL-AvriNeural" } },
   futhark: {
     voice: "Charon",
     scriptRe: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,

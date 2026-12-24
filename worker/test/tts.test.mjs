@@ -201,3 +201,12 @@ test("skips Azure for other languages and for a missing or malformed region", as
     assert.match(calls[0].url, /generativelanguage/);
   }
 });
+
+test("uses Azure for farsi and hebrew and rejects the wrong script", async () => {
+  for (const [lang, text, voice] of [["farsi", "سلام", "fa-IR-FaridNeural"], ["hebrew", "שָׁלוֹם", "he-IL-AvriNeural"]]) {
+    const { fetchImpl } = recorder([AZ_AUDIO()]);
+    const resp = await handleTts(req(`lang=${lang}&text=${encodeURIComponent(text)}`), AZ_ENV, { fetchImpl, cache: makeCache() });
+    assert.equal(resp.headers.get("X-TTS-Model"), voice);
+    assert.equal(validateTtsParams(new URLSearchParams({ lang, text: "salam" })).ok, false);
+  }
+});
