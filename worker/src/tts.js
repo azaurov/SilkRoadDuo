@@ -124,7 +124,7 @@ function escapeXml(s) {
 }
 
 // Returns WAV bytes, or null on any failure so the caller can fall back to Gemini.
-async function azureTts(env, { locale, voice, replace }, text, fetchImpl) {
+export async function azureTts(env, { locale, voice, replace }, text, fetchImpl) {
   const key = env.AZURE_SPEECH_KEY?.trim();
   const region = env.AZURE_SPEECH_REGION?.trim().toLowerCase();
   // The region becomes part of the hostname the key is sent to, so accept only a bare region name.
