@@ -40,10 +40,6 @@ export function auditExercise(ex, langId) {
     for (const key of ["target", "english"]) {
       const values = pairs.map((p) => p[key]);
       if (!unique(values)) error(`duplicate ${key} values, so the board is ambiguous`);
-      // ExerciseMatch highlights a wrong tap with startsWith/endsWith, which also hits look-alikes.
-      for (const a of values) for (const b of values) {
-        if (a !== b && (key === "target" ? b.startsWith(a) : b.endsWith(a))) warn(`"${a}" and "${b}" overlap: a wrong tap highlights two tiles`);
-      }
     }
     pairs.forEach((p) => romanized("target", p.target));
   } else if (ex.type === "fillblank") {

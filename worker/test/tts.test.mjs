@@ -248,3 +248,9 @@ test("every Aramaic and Sogdian letter name and starter word converts", async ()
 test("the Sogdian letter waw is read by the Farsi voice as in Persian", () => {
   assert.deepEqual(convert("sogdian", "waw"), { locale: "fa-IR", voice: "fa-IR-FaridNeural", spoken: "واو" });
 });
+
+test("scholarly letters from AI lessons still convert", () => {
+  for (const [lang, word] of [["aramaic", "qelû"], ["aramaic", "sāḫ"], ["sogdian", "pʰa"], ["sogdian", "kʷar"]]) {
+    assert.ok(convert(lang, word), word);
+  }
+});

@@ -5,7 +5,7 @@ import test from "node:test";
 register("data:text/javascript," + encodeURIComponent(
   `export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(".")&&!/\\.[a-z]+$/.test(s))return n(s+".js",c);throw e}}`));
 const { auditExercise, auditLesson } = await import("../assets/lib/lessonAudit.js");
-const { parseLessonText } = await import("../assets/lib/lessonClean.js");
+const { parseLessonText, cleanExercises } = await import("../assets/lib/lessonClean.js");
 
 const errors = (ex, lang = "uzbek") => auditExercise(ex, lang).filter((f) => f.severity === "error");
 const mcq = { type: "mcq", direction: "target_to_en", word: "non", english: "bread", correct: "bread", options: ["bread", "water", "salt", "tea"] };
@@ -26,4 +26,9 @@ test("flags an empty or short lesson, and parses fenced or truncated AI output",
   assert.ok(auditLesson([mcq], "uzbek").some((f) => f.severity === "error"));
   assert.equal(parseLessonText('```json\n[{"a":1},]\n```').length, 1);
   assert.equal(parseLessonText('[{"a":1},{"a":2},{"a"').length, 2);
+});
+
+test("cleanup drops a question whose answer is not offered", () => {
+  assert.equal(cleanExercises([{ ...mcq, correct: "good (fem)" }], "hebrew").length, 0);
+  assert.equal(cleanExercises([{ ...mcq }], "uzbek").length, 1);
 });

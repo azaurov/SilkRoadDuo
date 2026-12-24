@@ -440,7 +440,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
       setSelLeft(null); setSelRight(null);
       if (next.length === ex.pairs.length) setTimeout(() => onComplete(), 500);
     } else {
-      setWrong(`${selLeft.target}|${selRight.english}`);
+      setWrong({ target: selLeft.target, english: selRight.english });
       setTimeout(() => { setSelLeft(null); setSelRight(null); setWrong(null); }, 600);
     }
   }, [selLeft, selRight]);
@@ -459,7 +459,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
           {shuffled.left.map((p, i) => {
             const isMatched = matched.includes(p.target);
             const active = selLeft?.target === p.target;
-            const isWrong = wrong?.startsWith(p.target);
+            const isWrong = wrong?.target === p.target;
             return (
               <TouchableOpacity key={i} style={tileStyle(active, isMatched, isWrong)}
                 onPress={() => !isMatched && setSelLeft(p)} activeOpacity={0.7}>
@@ -474,7 +474,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
           {shuffled.right.map((p, i) => {
             const isMatched = matched.includes(p.target);
             const active = selRight?.english === p.english;
-            const isWrong = wrong?.endsWith(p.english);
+            const isWrong = wrong?.english === p.english;
             return (
               <TouchableOpacity key={i} style={tileStyle(active, isMatched, isWrong)}
                 onPress={() => !isMatched && setSelRight(p)} activeOpacity={0.7}>

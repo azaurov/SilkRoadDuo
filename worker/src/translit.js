@@ -19,9 +19,16 @@ function tokenize(word, table) {
   return out;
 }
 
+// Scholarly letters the AI sometimes writes, folded to ones the tables know.
+const FOLD = {
+  "â": "ā", "ê": "ē", "î": "ī", "ô": "ō", "û": "ū", "ə": "e", "ḫ": "kh", "ẖ": "kh", "ḵ": "kh",
+  "ḇ": "v", "ḡ": "gh", "ḏ": "dh", "ṯ": "th", "ʷ": "w", "ʰ": "",
+};
+
 function eachWord(text, convert) {
   // Drop sentence punctuation and unify apostrophe variants before converting.
-  const clean = text.normalize("NFC").toLowerCase().replace(/[.,!?;:…"“”()]/g, " ").replace(/[’‘ʼ]/g, "'");
+  const clean = text.normalize("NFC").toLowerCase().replace(/[.,!?;:…"“”()]/g, " ").replace(/[’‘ʼ]/g, "'")
+    .replace(/./gu, (c) => FOLD[c] ?? c);
   const words = clean.split(/[\s\-]+/).filter(Boolean).map(convert);
   return words.length && words.every(Boolean) ? words.join(" ") : null;
 }

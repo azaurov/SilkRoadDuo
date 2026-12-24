@@ -62,6 +62,8 @@ export function cleanExercises(exercises, langId) {
     if (ex.type === "mcq" && Array.isArray(ex.options)) {
       if (new Set(ex.options.map(norm)).size !== ex.options.length) return false;
     }
+    // Drop MCQs whose answer isn't offered: every tap would count as wrong.
+    if (ex.type === "mcq" && !(Array.isArray(ex.options) && ex.options.some(o => norm(o) === norm(ex.correct)))) return false;
     // Drop fillblanks nobody can answer: the AI sometimes lists English meanings as the options
     // while correct_target is the target-language word, so the right answer is never offered
     // (and every tap counts as wrong). Repair first via the case/whitespace-insensitive match.
