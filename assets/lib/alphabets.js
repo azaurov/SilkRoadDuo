@@ -198,7 +198,10 @@ export const ALPHABETS = {
         [{x:0.46,y:0.55}],
       ] },
     { letter: "ܗ", name: "he",    sound: "h",                                           englishLike: "h — hat",
-      strokePath: [{x:0.46,y:0.42},{x:0.34,y:0.38},{x:0.25,y:0.46},{x:0.26,y:0.57},{x:0.36,y:0.62},{x:0.45,y:0.55},{x:0.50,y:0.43},{x:0.63,y:0.39},{x:0.72,y:0.47},{x:0.71,y:0.59},{x:0.62,y:0.62}] },
+      strokePaths: [
+        [{x:0.44,y:0.42},{x:0.32,y:0.39},{x:0.25,y:0.47},{x:0.26,y:0.57},{x:0.36,y:0.62},{x:0.43,y:0.57}],
+        [{x:0.49,y:0.62},{x:0.50,y:0.46},{x:0.58,y:0.39},{x:0.68,y:0.41},{x:0.73,y:0.50},{x:0.71,y:0.59},{x:0.60,y:0.62}],
+      ] },
     { letter: "ܘ", name: "waw",   sound: "w, or a long 'oo' vowel",                     englishLike: "w — win",
       strokePath: [{x:0.54,y:0.62},{x:0.43,y:0.62},{x:0.35,y:0.54},{x:0.36,y:0.42},{x:0.46,y:0.38},{x:0.55,y:0.42},{x:0.62,y:0.63}] },
     { letter: "ܙ", name: "zayn",  sound: "z",                                           englishLike: "z — zoo",
@@ -218,7 +221,10 @@ export const ALPHABETS = {
     { letter: "ܢ", name: "nun",   sound: "n",                                           englishLike: "n — no",
       strokePath: [{x:0.33,y:0.62},{x:0.64,y:0.72},{x:0.96,y:0.82}] },
     { letter: "ܣ", name: "semkat",sound: "s",                                           englishLike: "s — sun",
-      strokePath: [{x:0.48,y:0.43},{x:0.35,y:0.40},{x:0.28,y:0.49},{x:0.31,y:0.60},{x:0.43,y:0.62},{x:0.49,y:0.54},{x:0.51,y:0.44},{x:0.64,y:0.40},{x:0.71,y:0.49},{x:0.68,y:0.60},{x:0.56,y:0.62}] },
+      strokePaths: [
+        [{x:0.48,y:0.45},{x:0.37,y:0.39},{x:0.28,y:0.46},{x:0.29,y:0.57},{x:0.39,y:0.62},{x:0.49,y:0.56},{x:0.49,y:0.46}],
+        [{x:0.49,y:0.46},{x:0.58,y:0.39},{x:0.68,y:0.44},{x:0.71,y:0.55},{x:0.63,y:0.62},{x:0.52,y:0.60},{x:0.49,y:0.53}],
+      ] },
     { letter: "ܥ", name: "ʿe",    sound: "deep throat catch",                           englishLike: "no true English equivalent",
       strokePaths: [
         [{x:0.40,y:0.40},{x:0.54,y:0.60}],
@@ -229,7 +235,10 @@ export const ALPHABETS = {
     { letter: "ܨ", name: "sade",  sound: "emphatic s (said deeper in the throat)",      englishLike: "s — sun, heavier and darker",
       strokePath: [{x:0.65,y:0.60},{x:0.56,y:0.64},{x:0.44,y:0.62},{x:0.42,y:0.69},{x:0.56,y:0.72},{x:0.65,y:0.78},{x:0.60,y:0.85},{x:0.25,y:0.86}] },
     { letter: "ܩ", name: "qop",   sound: "k, deep in the throat",                       englishLike: "k — kite, said further back",
-      strokePath: [{x:0.40,y:0.42},{x:0.56,y:0.41},{x:0.69,y:0.46},{x:0.72,y:0.57},{x:0.66,y:0.62},{x:0.45,y:0.62},{x:0.37,y:0.57},{x:0.39,y:0.46},{x:0.40,y:0.62},{x:0.31,y:0.65}] },
+      strokePaths: [
+        [{x:0.40,y:0.42},{x:0.56,y:0.41},{x:0.69,y:0.46},{x:0.72,y:0.57},{x:0.64,y:0.62},{x:0.44,y:0.62},{x:0.38,y:0.55},{x:0.40,y:0.42}],
+        [{x:0.42,y:0.60},{x:0.36,y:0.64},{x:0.26,y:0.63}],
+      ] },
     { letter: "ܪ", name: "resh",  sound: "rolled r",                                    englishLike: "rolled r, like Spanish 'r'",
       strokePaths: [
         [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}],

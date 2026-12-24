@@ -916,7 +916,7 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
 // consistent across devices without any PixelRatio conversion.
 const TRACE_SNAP_RADIUS_PT = 28; // "really close" snap tolerance in the 240x240 canvas
 const TRACE_BUCKETS = 12;
-const TRACE_COMPLETE_RATIO = 0.8;
+const TRACE_COMPLETE_RATIO = 0.88;
 const TRACE_BORDER_PX = 2;
 
 function tracePathLength(pts) {
