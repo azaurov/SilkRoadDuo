@@ -945,22 +945,28 @@ function pointAtFraction(pts, cum, total, at) {
   };
 }
 
-// Nearest point (px, py) on the polyline to (x, y), plus distance and fraction
-// `t` (0..1) along the whole path — used to snap close traces onto the line
-// and reject off-track strokes with a "Try again" prompt.
-function projectToPath(pts, cum, total, x, y) {
-  let best = { dist: Infinity, t: 0, px: pts[0].x, py: pts[0].y };
+// Nearest point (px, py) on the polyline within fraction window [minT, maxT]
+// to (x, y). Using a forward-biased window mid-stroke keeps self-crossing
+// letters (tet, semkat, qop, shin, taw, etc.) locked onto the active path
+// instead of jumping backwards onto an earlier overlapping segment.
+function projectToPath(pts, cum, total, x, y, minT = 0, maxT = 1) {
+  let best = { dist: Infinity, t: minT, px: pts[0].x, py: pts[0].y };
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
+    const t0 = total > 0 ? cum[i - 1] / total : 0;
+    const t1 = total > 0 ? cum[i] / total : 0;
+    if (t1 < minT || t0 > maxT) continue;
     const dx = b.x - a.x, dy = b.y - a.y;
     const segLen2 = dx * dx + dy * dy || 1;
+    const span = t1 - t0;
+    const uMin = span > 0 ? Math.max(0, (minT - t0) / span) : 0;
+    const uMax = span > 0 ? Math.min(1, (maxT - t0) / span) : 1;
     let u = ((x - a.x) * dx + (y - a.y) * dy) / segLen2;
-    u = Math.max(0, Math.min(1, u));
+    u = Math.max(uMin, Math.min(uMax, u));
     const px = a.x + u * dx, py = a.y + u * dy;
     const dist = Math.hypot(x - px, y - py);
     if (dist < best.dist) {
-      const segLen = Math.hypot(dx, dy);
-      best = { dist, t: total > 0 ? (cum[i - 1] + u * segLen) / total : 0, px, py };
+      best = { dist, t: t0 + u * span, px, py };
     }
   }
   return best;
@@ -1170,26 +1176,29 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
       if (strokeFailed.current || progressRef.current >= 1) return;
       const meta = strokeMetas[Math.min(strokeIdxRef.current, strokeMetas.length - 1)];
       if (meta.isDot) return; // tap-dot completes on grant/release
-      const { dist, t, px, py } = projectToPath(meta.pts, meta.cum, meta.total, x, y);
-      if (dist > TRACE_SNAP_RADIUS_PT) {
+      // Mid-stroke: search a forward-biased window around lastT so crossing
+      // over an earlier segment (tet, semkat, qop, shin, taw) never snaps
+      // backwards and falsely rejects the stroke.
+      const prevT = lastT.current;
+      const hit = prevT !== null
+        ? projectToPath(meta.pts, meta.cum, meta.total, x, y, Math.max(0, prevT - 0.08), Math.min(1, prevT + 0.35))
+        : projectToPath(meta.pts, meta.cum, meta.total, x, y);
+      if (hit.dist > TRACE_SNAP_RADIUS_PT) {
+        const full = prevT !== null ? projectToPath(meta.pts, meta.cum, meta.total, x, y) : hit;
         strokeFailed.current = true;
-        failReason.current = "off";
+        failReason.current = prevT !== null && full.dist <= TRACE_SNAP_RADIUS_PT && full.t < prevT - 0.14
+          ? "backwards"
+          : "off";
         currentPath.current = "";
-        setStatusMsg("off");
+        setStatusMsg(failReason.current);
         return;
       }
-      if (lastT.current !== null && t < lastT.current - 0.14) {
-        strokeFailed.current = true;
-        failReason.current = "backwards";
-        currentPath.current = "";
-        setStatusMsg("backwards");
-        return;
-      }
+      const { t, px, py } = hit;
       // Really close to the guide line: snap directly onto (px, py).
       currentPath.current += currentPath.current
         ? ` L${px.toFixed(1)},${py.toFixed(1)}`
         : `M${px.toFixed(1)},${py.toFixed(1)}`;
-      markBuckets(strokeBuckets.current, lastT.current, t);
+      markBuckets(strokeBuckets.current, prevT, t);
       lastT.current = t;
       const combined = new Set(coveredBuckets.current);
       for (const b of strokeBuckets.current) combined.add(b);
@@ -1236,7 +1245,15 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
               setStatusMsg("off");
             }
           } else {
-            const { dist, t, px, py } = projectToPath(meta.pts, meta.cum, meta.total, x, y);
+            // On a fresh stroke, prefer the start of the path [0, 0.35] so
+            // letters that cross or loop near the start lock onto t ≈ 0.
+            let hit = coveredBuckets.current.size === 0
+              ? projectToPath(meta.pts, meta.cum, meta.total, x, y, 0, 0.35)
+              : projectToPath(meta.pts, meta.cum, meta.total, x, y);
+            if (hit.dist > TRACE_SNAP_RADIUS_PT && coveredBuckets.current.size === 0) {
+              hit = projectToPath(meta.pts, meta.cum, meta.total, x, y);
+            }
+            const { dist, t, px, py } = hit;
             if (dist <= TRACE_SNAP_RADIUS_PT) {
               currentPath.current = `M${px.toFixed(1)},${py.toFixed(1)}`;
               markBuckets(strokeBuckets.current, null, t);
