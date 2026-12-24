@@ -1,0 +1,40 @@
+name: Lesson tester
+
+on:
+  push:
+    branches: [master]
+    paths: ["assets/lib/**", "App.js", "worker/src/**", "scripts/lesson-tester.mjs", ".github/workflows/lesson-tester.yml"]
+  schedule:
+    - cron: "17 8 * * *" # daily AI sample: one topic per language, rotating
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Test every language x topic (slow, uses provider quota)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lesson-tester
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the checker itself
+        run: node --test scripts/lesson-tester.test.mjs
+      - name: Test lessons
+        # Pushes run the offline checks only; the daily and manual runs also generate AI lessons.
+        run: node scripts/lesson-tester.mjs ${{ github.event_name != 'push' && '--live' || '' }} ${{ inputs.all && '--all' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lesson-report
+          path: lesson-report.md

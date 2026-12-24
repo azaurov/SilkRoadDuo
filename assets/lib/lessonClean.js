@@ -90,3 +90,35 @@ export function cleanExercises(exercises, langId) {
     return ex;
   });
 }
+
+// The model's reply -> exercise array: strips fences and prose, survives truncation.
+export function parseLessonText(raw) {
+  let jsonStr = raw.replace(/```json|```/g, "").trim();
+  const start = jsonStr.indexOf("[");
+  const end = jsonStr.lastIndexOf("]");
+  if (start !== -1 && end > start) jsonStr = jsonStr.slice(start, end + 1);
+  const exercises = parseExercisesJson(jsonStr);
+  return Array.isArray(exercises) ? exercises : [];
+}
+
+function parseExercisesJson(raw) {
+  const cleaned = raw
+    .replace(/[\u0000-\u001F]/g, " ")   // unescaped control chars inside strings
+    .replace(/,\s*([\]}])/g, "$1");     // dangling trailing comma
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    // Still broken — likely truncated mid-element (hit the token limit
+    // while writing an exercise). Cut back to the last complete "}," —
+    // the end of a fully-closed element — rather than the last comma
+    // anywhere, since exercises can contain nested arrays/objects (e.g.
+    // match's "pairs") whose internal commas aren't top-level boundaries.
+    const lastObjEnd = cleaned.lastIndexOf("},");
+    if (lastObjEnd > 0) {
+      try {
+        return JSON.parse(cleaned.slice(0, lastObjEnd + 1) + "]");
+      } catch {}
+    }
+    return [];
+  }
+}

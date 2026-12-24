@@ -21,7 +21,7 @@ import { pushProfile, pullProfile } from "./assets/lib/cloudSync";
 import { buildPrompt } from "./assets/lib/lessonPrompt";
 import { ALPHABETS } from "./assets/lib/alphabets";
 import { STROKE_PATHS } from "./assets/lib/strokePaths";
-import { cleanExercises } from "./assets/lib/lessonClean";
+import { cleanExercises, parseLessonText } from "./assets/lib/lessonClean";
 import { futharkStaticLesson } from "./assets/lib/futharkStatic";
 import { staticLesson, hasStaticLesson } from "./assets/lib/staticLessons";
 import { toRunes } from "./assets/lib/runes";
@@ -176,28 +176,6 @@ const CULTURAL_TIPS = [
 // itself wrapped in a try/catch, so when *that* also failed, the raw
 // JSON.parse error message (e.g. "Unexpected character: ]") propagated
 // uncaught all the way into the UI instead of being handled.
-function parseExercisesJson(raw) {
-  const cleaned = raw
-    .replace(/[\u0000-\u001F]/g, " ")   // unescaped control chars inside strings
-    .replace(/,\s*([\]}])/g, "$1");     // dangling trailing comma
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    // Still broken — likely truncated mid-element (hit the token limit
-    // while writing an exercise). Cut back to the last complete "}," —
-    // the end of a fully-closed element — rather than the last comma
-    // anywhere, since exercises can contain nested arrays/objects (e.g.
-    // match's "pairs") whose internal commas aren't top-level boundaries.
-    const lastObjEnd = cleaned.lastIndexOf("},");
-    if (lastObjEnd > 0) {
-      try {
-        return JSON.parse(cleaned.slice(0, lastObjEnd + 1) + "]");
-      } catch {}
-    }
-    return [];
-  }
-}
-
 function backendRequest(backend, prompt) {
   // Model IDs verified live against each provider — all three of the previous
   // ones (llama-3.3-70b-versatile, openai/gpt-oss-120b:free, gemini-2.0-flash)
@@ -279,11 +257,7 @@ async function fetchLesson(langId, topicId, personalization) {
     throw new Error(`${r.status}: ${d.error?.message || JSON.stringify(d)}`);
   }
   const raw = d.choices?.[0]?.message?.content || "[]";
-  let jsonStr = raw.replace(/```json|```/g, "").trim();
-  const start = jsonStr.indexOf("[");
-  const end = jsonStr.lastIndexOf("]");
-  if (start !== -1 && end > start) jsonStr = jsonStr.slice(start, end + 1);
-  const exercises = parseExercisesJson(jsonStr);
+  const exercises = parseLessonText(raw);
   return cleanExercises(exercises, langId);
 }
 
