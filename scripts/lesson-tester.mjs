@@ -87,12 +87,21 @@ if (args.includes("--live")) {
     const topics = option("--topic") ? [option("--topic")] : args.includes("--all") ? TOPICS : [TOPICS[(day + i) % TOPICS.length]];
     return topics.map((topic) => [langId, topic]);
   });
+  const started = Date.now();
+  const budget = Number(process.env.LESSON_TEST_MINUTES || 160) * 60000;
+  let failures = 0; // in a row
   for (const [n, [langId, topic]] of jobs.entries()) {
+    // Stop early, with a report, when the quota is evidently gone or time is nearly up.
+    if (failures >= 6 || Date.now() - started > budget) {
+      const why = failures >= 6 ? "stopped after 6 failures in a row" : "out of time";
+      notRun.push(...jobs.slice(n).map(([l, t]) => `AI ${l}/${t}: ${why}`));
+      break;
+    }
     if (n) await new Promise((f) => setTimeout(f, 30000)); // free provider tiers cap tokens per minute
     const where = `AI ${langId}/${topic}`;
     let text;
-    try { text = await generate(langId, topic); }
-    catch (e) { notRun.push(`${where}: ${e.message}`); console.log(`${where}: not run`); continue; }
+    try { text = await generate(langId, topic); failures = 0; }
+    catch (e) { failures++; notRun.push(`${where}: ${e.message}`); console.log(`${where}: not run`); continue; }
     try {
       const raw = parseLessonText(text);
       const kept = cleanExercises(structuredClone(raw), langId);
@@ -109,6 +118,7 @@ const count = (s) => all.filter((f) => f.severity === s).length;
 const cell = (s) => String(s).replace(/\|/g, "\\|").replace(/\s+/g, " ");
 const report = [
   "# Lesson test report",
+  ...(args.includes("--live") ? [`AI lessons that could not be generated: ${notRun.length}.`] : []),
   `${checked} lesson runs checked: **${count("error")} errors**, ${count("warn")} warnings, ${count("info")} notes.`,
   ...["error", "warn", "info"].filter(count).flatMap((s) => [
     `\n## ${s}`, "| Lesson | Problem |", "|---|---|",
