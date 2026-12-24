@@ -216,3 +216,15 @@ test("uses the Azure Icelandic voice for futhark", async () => {
   const resp = await handleTts(req("lang=futhark&text=" + encodeURIComponent("góðan dag")), AZ_ENV, { fetchImpl, cache: makeCache() });
   assert.equal(resp.headers.get("X-TTS-Model"), "is-IS-GunnarNeural");
 });
+
+test("uzbek and bukharian use Azure; only Azure gets the Russian letter mapping", async () => {
+  const uz = recorder([AZ_AUDIO()]);
+  const r1 = await handleTts(req("lang=uzbek&text=salom"), AZ_ENV, { fetchImpl: uz.fetchImpl, cache: makeCache() });
+  assert.equal(r1.headers.get("X-TTS-Model"), "uz-UZ-MadinaNeural");
+
+  const qs = "lang=bukharian&text=" + encodeURIComponent("Ҷӯра");
+  const bk = recorder([new Response("no", { status: 500 }), OK_AUDIO()]);
+  assert.equal((await handleTts(req(qs), AZ_ENV, { fetchImpl: bk.fetchImpl, cache: makeCache() })).status, 200);
+  assert.match(bk.calls[0].body, />Джура</);
+  assert.equal(bk.calls[1].body.contents[0].parts[0].text, "Ҷӯра");
+});

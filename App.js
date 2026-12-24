@@ -344,9 +344,10 @@ function ExerciseMCQ({ ex, lang, onAnswer, disabled, availableTtsLocales }) {
   const speak = () => {
     stopCloudTts();
     Speech.stop();
-    if (lang.id === "bukharian") { speakBukharianWord(ex.word_native || ex.word, ex.word); return; }
     const fallback = () => {
-      if (nativeVoiceAvailable) {
+      if (lang.id === "bukharian") {
+        speakBukharianWord(ex.word_native || ex.word, ex.word);
+      } else if (nativeVoiceAvailable) {
         Speech.speak(lang.id === "futhark" ? ex.word : (ex.word_native || ex.word), { language: ttsLocale });
       } else {
         Speech.speak(ex.word, {});
@@ -799,15 +800,17 @@ async function speakBukharianWord(cyrillic, romanized) {
     Speech.speak(romanized || cyrillic, {});
   }
 }
-// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Farsi, Hebrew, Futhark, Aramaic).
+// Cloud TTS (Gemini TTS via Worker GET /tts) for high-quality native speech (Armenian, Arabic, Farsi, Hebrew, Futhark, Aramaic, Uzbek, Bukharian).
 const TTS_BASE_URL = (LESSON_PROXY_URL || BATTLE_SERVER_URL).replace(/\/$/, "");
-const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "farsi", "hebrew", "futhark", "aramaic"]);
-const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic"]);
+const CLOUD_TTS_LANGS = new Set(["armenian", "arabic", "farsi", "hebrew", "futhark", "aramaic", "uzbek", "bukharian"]);
+const LATIN_CLOUD_TTS_LANGS = new Set(["futhark", "aramaic", "uzbek"]);
 const CLOUD_TTS_SCRIPT_RE = {
   armenian: /[\u0530-\u058F]/,
   arabic: /[\u0600-\u06FF]/,
   farsi: /[\u0600-\u06FF]/,
   hebrew: /[\u0590-\u05FF]/,
+  uzbek: /[A-Za-z]/,
+  bukharian: /[\u0400-\u04FF]/,
   futhark: /[A-Za-zÀ-ÿĀ-žþÞðÐ]/,
   aramaic: /[A-Za-zÀ-ÿĀ-žʾʿ]/,
 };

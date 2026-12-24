@@ -28,6 +28,18 @@ export const TTS_LANGS = {
   },
   farsi: { voice: "Charon", scriptRe: /[\u0600-\u06FF]/, azure: { locale: "fa-IR", voice: "fa-IR-FaridNeural" } },
   hebrew: { voice: "Charon", scriptRe: /[\u0590-\u05FF]/, azure: { locale: "he-IL", voice: "he-IL-AvriNeural" } },
+  uzbek: { voice: "Kore", scriptRe: /[A-Za-z]/, azure: { locale: "uz-UZ", voice: "uz-UZ-MadinaNeural" } },
+  bukharian: {
+    voice: "Charon",
+    scriptRe: /[\u0400-\u04FF]/,
+    style: "Clear Tajik (Bukharian Jewish) pronunciation of the Cyrillic text.",
+    // Azure has no Tajik voice: a Russian one reads it, with Tajik-only letters mapped to Russian.
+    azure: {
+      locale: "ru-RU",
+      voice: "ru-RU-DmitryNeural",
+      replace: { "ғ": "г", "Ғ": "Г", "қ": "к", "Қ": "К", "ҳ": "х", "Ҳ": "Х", "ҷ": "дж", "Ҷ": "Дж", "ӣ": "и", "Ӣ": "И", "ӯ": "у", "Ӯ": "У" },
+    },
+  },
   futhark: {
     voice: "Charon",
     // Azure has no Old Norse voice; Icelandic is the closest living language (modern pronunciation).
@@ -112,11 +124,12 @@ function escapeXml(s) {
 }
 
 // Returns WAV bytes, or null on any failure so the caller can fall back to Gemini.
-async function azureTts(env, { locale, voice }, text, fetchImpl) {
+async function azureTts(env, { locale, voice, replace }, text, fetchImpl) {
   const key = env.AZURE_SPEECH_KEY?.trim();
   const region = env.AZURE_SPEECH_REGION?.trim().toLowerCase();
   // The region becomes part of the hostname the key is sent to, so accept only a bare region name.
   if (!key || !region || !/^[a-z0-9]+$/.test(region)) return null;
+  const spoken = replace ? Array.from(text, (c) => replace[c] ?? c).join("") : text;
   try {
     const resp = await fetchImpl(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: "POST",
@@ -126,7 +139,7 @@ async function azureTts(env, { locale, voice }, text, fetchImpl) {
         "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
         "User-Agent": "silk-road-duo",
       },
-      body: `<speak version="1.0" xml:lang="${locale}"><voice name="${voice}">${escapeXml(text)}</voice></speak>`,
+      body: `<speak version="1.0" xml:lang="${locale}"><voice name="${voice}">${escapeXml(spoken)}</voice></speak>`,
       signal: AbortSignal.timeout(AZURE_TIMEOUT_MS),
     });
     if (!resp.ok) {
