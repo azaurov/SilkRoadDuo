@@ -194,7 +194,7 @@ export async function handleTts(request, env, { fetchImpl = fetch, cache = globa
   cacheKeyUrl.searchParams.set("lang", lang);
   cacheKeyUrl.searchParams.set("text", text);
   // Keeps audio cached from the previous (Gemini) voice from being served.
-  if (TTS_LANGS[lang].translit) cacheKeyUrl.searchParams.set("v", "2");
+  if (TTS_LANGS[lang].translit) cacheKeyUrl.searchParams.set("v", "3");
   const cacheKey = new Request(cacheKeyUrl.toString(), { method: "GET" });
 
   if (cache) {

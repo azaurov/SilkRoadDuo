@@ -244,3 +244,7 @@ test("every Aramaic and Sogdian letter name and starter word converts", async ()
     for (const w of words) assert.ok(convert(lang, w), `${lang} ${w}`);
   }
 });
+
+test("the Sogdian letter waw is read by the Farsi voice as in Persian", () => {
+  assert.deepEqual(convert("sogdian", "waw"), { locale: "fa-IR", voice: "fa-IR-FaridNeural", spoken: "واو" });
+});

@@ -96,6 +96,8 @@ export function sogdianToPersian(text) {
 
 // Hebrew for Aramaic; for Sogdian, Farsi if the word has sh/zh/ch/j sounds, else Greek.
 export function convert(lang, text) {
+  // The letter name "waw" is said as in Persian; letter-by-letter conversion would not give that.
+  if (lang === "sogdian" && text.trim().toLowerCase() === "waw") return { ...VOICES.fa, spoken: "واو" };
   let voice = null;
   if (lang === "aramaic") voice = "he";
   else if (lang === "sogdian") voice = /sh|[šžčǰcj]/i.test(text) ? "fa" : "el";
