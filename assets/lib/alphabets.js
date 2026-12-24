@@ -301,9 +301,54 @@ export const ALPHABETS = {
     { letter: "š", name: "shin",   sound: "sh",                                          englishLike: "sh — shoe" },
     { letter: "t", name: "taw",    sound: "t",                                           englishLike: "t — top" },
   ],
+
+  // Modern Eastern Armenian alphabet (reformed orthography: 38 base letters + և = 39).
+  // `spoken` carries the standard Armenian letter name so an hy-AM TTS voice reads each
+  // letter's name cleanly instead of reading the uppercase/lowercase pair twice.
+  armenian: [
+    { letter: "Ա ա",  name: "ayb",   sound: "open vowel",                                         englishLike: "a — father",                    spoken: "այբ" },
+    { letter: "Բ բ",  name: "ben",   sound: "b",                                                  englishLike: "b — boy",                       spoken: "բեն" },
+    { letter: "Գ գ",  name: "gim",   sound: "hard g",                                             englishLike: "g — go",                        spoken: "գիմ" },
+    { letter: "Դ դ",  name: "da",    sound: "d",                                                  englishLike: "d — dog",                       spoken: "դա" },
+    { letter: "Ե ե",  name: "yech",  sound: "'ye' at word start, 'e' inside words",               englishLike: "ye — yes / e — bed",            spoken: "եչ" },
+    { letter: "Զ զ",  name: "za",    sound: "z",                                                  englishLike: "z — zoo",                       spoken: "զա" },
+    { letter: "Է է",  name: "e",     sound: "mid front vowel (always 'e', never 'ye')",           englishLike: "e — bed",                       spoken: "է" },
+    { letter: "Ը ը",  name: "et",    sound: "short neutral schwa vowel",                          englishLike: "a — sofa",                      spoken: "ըթ" },
+    { letter: "Թ թ",  name: "to",    sound: "aspirated t (with a puff of air)",                   englishLike: "t — top",                       spoken: "թո" },
+    { letter: "Ժ ժ",  name: "zhe",   sound: "voiced 'sh', like French 'j'",                       englishLike: "s — pleasure, treasure",        spoken: "ժե" },
+    { letter: "Ի ի",  name: "ini",   sound: "close front vowel",                                  englishLike: "ee — machine",                  spoken: "ինի" },
+    { letter: "Լ լ",  name: "lyun",  sound: "l",                                                  englishLike: "l — lamp",                      spoken: "լյուն" },
+    { letter: "Խ խ",  name: "khe",   sound: "raspy throat fricative",                             englishLike: "ch — Scottish \"loch\"",         spoken: "խե" },
+    { letter: "Ծ ծ",  name: "tsa",   sound: "unaspirated (tense) ts",                             englishLike: "ts — cats (without puff)",      spoken: "ծա" },
+    { letter: "Կ կ",  name: "ken",   sound: "unaspirated k",                                      englishLike: "k — sky",                       spoken: "կեն" },
+    { letter: "Հ հ",  name: "ho",    sound: "h",                                                  englishLike: "h — hat",                       spoken: "հո" },
+    { letter: "Ձ ձ",  name: "dza",   sound: "dz",                                                 englishLike: "ds — kids",                     spoken: "ձա" },
+    { letter: "Ղ ղ",  name: "ghat",  sound: "voiced uvular fricative",                            englishLike: "like French 'r' in \"Paris\"",  spoken: "ղատ" },
+    { letter: "Ճ ճ",  name: "che",   sound: "unaspirated (tense) ch",                             englishLike: "ch — chair (without puff)",     spoken: "ճե" },
+    { letter: "Մ մ",  name: "men",   sound: "m",                                                  englishLike: "m — mom",                       spoken: "մեն" },
+    { letter: "Յ յ",  name: "yi",    sound: "y glide",                                            englishLike: "y — yes",                       spoken: "յի" },
+    { letter: "Ն ն",  name: "nu",    sound: "n",                                                  englishLike: "n — no",                        spoken: "նու" },
+    { letter: "Շ շ",  name: "sha",   sound: "sh",                                                 englishLike: "sh — shoe",                     spoken: "շա" },
+    { letter: "Ո ո",  name: "vo",    sound: "'vo' at word start, 'o' inside words",               englishLike: "vo — vote / o — more",          spoken: "ո" },
+    { letter: "Չ չ",  name: "cha",   sound: "aspirated ch (with a puff of air)",                  englishLike: "ch — chair",                    spoken: "չա" },
+    { letter: "Պ պ",  name: "pe",    sound: "unaspirated p",                                      englishLike: "p — spy",                       spoken: "պե" },
+    { letter: "Ջ ջ",  name: "je",    sound: "j",                                                  englishLike: "j — jam",                       spoken: "ջե" },
+    { letter: "Ռ ռ",  name: "ra",    sound: "strongly rolled r",                                  englishLike: "rolled r, like Spanish 'rr'",   spoken: "ռա" },
+    { letter: "Ս ս",  name: "se",    sound: "s",                                                  englishLike: "s — sun",                       spoken: "սե" },
+    { letter: "Վ վ",  name: "vev",   sound: "v",                                                  englishLike: "v — van",                       spoken: "վեվ" },
+    { letter: "Տ տ",  name: "tyun",  sound: "unaspirated t",                                      englishLike: "t — stop",                      spoken: "տյուն" },
+    { letter: "Ր ր",  name: "re",    sound: "soft tapped r",                                      englishLike: "like 'tt' in American \"butter\"", spoken: "րե" },
+    { letter: "Ց ց",  name: "tso",   sound: "aspirated ts (with a puff of air)",                  englishLike: "ts — cats",                     spoken: "ցո" },
+    { letter: "Ւ ւ",  name: "vyun",  sound: "paired with ո as ու ('oo'); historically 'w'/'v'",   englishLike: "oo — moon (in ու)",             spoken: "վյուն" },
+    { letter: "Փ փ",  name: "pyur",  sound: "aspirated p (with a puff of air)",                   englishLike: "p — pen",                       spoken: "փյուր" },
+    { letter: "Ք ք",  name: "ke",    sound: "aspirated k (with a puff of air)",                   englishLike: "k — kite",                      spoken: "քե" },
+    { letter: "Եվ և", name: "yev",   sound: "ligature: 'yev' at word start, 'ev' inside words",   englishLike: "ev — ever",                     spoken: "և" },
+    { letter: "Օ օ",  name: "o",     sound: "rounded 'o' (always 'o', never 'vo')",                englishLike: "o — more",                      spoken: "օ" },
+    { letter: "Ֆ ֆ",  name: "fe",    sound: "f",                                                  englishLike: "f — fish",                      spoken: "ֆե" },
+  ],
 };
 
 // Which languages already have a trustworthy TTS locale (see SPEECH_LOCALE in
 // App.js) — only those get an audio button on the alphabet screen, so we
 // never mispronounce a letter through a wrong-language fallback voice.
-export const ALPHABET_TTS_LANGS = new Set(["farsi", "arabic", "uzbek", "hebrew"]);
+export const ALPHABET_TTS_LANGS = new Set(["farsi", "arabic", "uzbek", "hebrew", "armenian"]);

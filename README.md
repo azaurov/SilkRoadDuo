@@ -1,6 +1,6 @@
 # Silk Road Duo
 
-An AI-powered language learning app for 7 ancient and classical languages of the Silk Road. Built with React Native + Expo SDK 56, runs on Android, and installable as a PWA on iPhone via Safari.
+An AI-powered language learning app for 9 ancient and classical languages of the Silk Road. Built with React Native + Expo SDK 56, runs on Android, and installable as a PWA on iPhone via Safari.
 
 **Try it now:** [azaurov.github.io/SilkRoadDuo](https://azaurov.github.io/SilkRoadDuo/)
 
@@ -17,6 +17,8 @@ An AI-powered language learning app for 7 ancient and classical languages of the
 | **Uzbek** | O'zbek | Turkic · Heart of the ancient Silk Road |
 | **Hebrew** | עברית | Semitic · Language of Torah & tradition |
 | **Aramaic** | ܐܪܡܝܐ | Ancient · Lingua franca of the Near East |
+| **Futhark** | Fuþark | Elder Futhark runes · Old Norse of the Varangian route |
+| **Armenian** | Հայերեն | Eastern Armenian · Language of Ararat & ancient manuscripts |
 
 ---
 
@@ -140,7 +142,7 @@ scripts/
 | XP Collector | 100 total XP |
 | XP Master | 500 total XP |
 | Trilingual | XP in 3 languages |
-| Polyglot | XP in all 8 languages |
+| Polyglot | XP in all 9 languages |
 | Perfectionist | 10 perfect lessons |
 | Dedicated | 5 lessons |
 | Scholar | 25 lessons |

@@ -97,6 +97,11 @@ const LANGS = [
     color: "#8D6E63", shadow: "#6D4C41", pale: "#EFEBE9",
     desc: "Elder Futhark runes · Old Norse of the Varangian route",
   },
+  {
+    id: "armenian", name: "Armenian", native: "Հայերեն", emoji: "⛰️",
+    color: "#D81B60", shadow: "#AD1457", pale: "#FCE4EC",
+    desc: "Eastern Armenian · Language of Ararat & ancient manuscripts",
+  },
 ];
 
 // Languages with a native-script TTS locale; others use device default (romanized word)
@@ -105,6 +110,7 @@ const SPEECH_LOCALE = {
   arabic:    "ar-SA",
   uzbek:     "uz-UZ",
   hebrew:    "he-IL",
+  armenian:  "hy-AM",
 };
 
 /* ─── Lesson Topics ─────────────────────────────────────────────────────── */
@@ -127,7 +133,7 @@ const ACHIEVEMENTS = [
   { id: "xp_100", name: "XP Collector", emoji: "⚡", desc: "Earn 100 total XP", check: (s) => s.totalXP >= 100 },
   { id: "xp_500", name: "XP Master", emoji: "💎", desc: "Earn 500 total XP", check: (s) => s.totalXP >= 500 },
   { id: "trilingual", name: "Trilingual", emoji: "🗣️", desc: "Try all 3 core languages", check: (s) => s.bukharian_xp > 0 && s.farsi_xp > 0 && s.sogdian_xp > 0 },
-  { id: "polyglot", name: "Polyglot", emoji: "🌐", desc: "Try all 8 languages", check: (s) => s.bukharian_xp > 0 && s.farsi_xp > 0 && s.sogdian_xp > 0 && s.arabic_xp > 0 && s.uzbek_xp > 0 && s.hebrew_xp > 0 && s.aramaic_xp > 0 && s.futhark_xp > 0 },
+  { id: "polyglot", name: "Polyglot", emoji: "🌐", desc: "Try all 9 languages", check: (s) => s.bukharian_xp > 0 && s.farsi_xp > 0 && s.sogdian_xp > 0 && s.arabic_xp > 0 && s.uzbek_xp > 0 && s.hebrew_xp > 0 && s.aramaic_xp > 0 && s.futhark_xp > 0 && s.armenian_xp > 0 },
   { id: "perfect_10", name: "Perfectionist", emoji: "🏅", desc: "Complete 10 perfect lessons", check: (s) => s.perfectLessons >= 10 },
   { id: "lessons_5", name: "Dedicated", emoji: "📚", desc: "Complete 5 lessons", check: (s) => s.lessons >= 5 },
   { id: "lessons_25", name: "Scholar", emoji: "🎓", desc: "Complete 25 lessons", check: (s) => s.lessons >= 25 },
@@ -150,6 +156,7 @@ const CULTURAL_TIPS = [
   { emoji: "🌟", text: "The Uzbek city of Samarkand was a key Silk Road hub where Chinese, Indian, Persian and Turkic cultures intermingled for centuries." },
   { emoji: "🧭", text: "The Silk Road was not a single road but a network of routes spanning 4,000 miles from China to the Mediterranean." },
   { emoji: "💰", text: "Sogdian merchants used sophisticated letters of credit — effectively early banking — to transfer wealth across thousands of miles without carrying gold." },
+  { emoji: "⛰️", text: "Armenian merchants of New Julfa built a trade network stretching from Venice and Amsterdam to India and Manila, moving Persian silk across the Silk Road." },
 ];
 
 /* ─── AI Helpers ────────────────────────────────────────────────────────── */
@@ -726,7 +733,7 @@ function TopicScreen({ lang, onSelect, onBack }) {
 // (Farsi/Arabic/Hebrew/Uzbek natively, Bukharian via a Russian voice for its Cyrillic), the
 // letter itself is spoken; otherwise the letter's romanized name is spoken instead, so the
 // button never goes silent or reads a glyph the voice can't handle.
-const LETTER_VOICE = { farsi: "fa-IR", arabic: "ar-SA", uzbek: "uz-UZ", hebrew: "he-IL" };
+const LETTER_VOICE = { farsi: "fa-IR", arabic: "ar-SA", uzbek: "uz-UZ", hebrew: "he-IL", armenian: "hy-AM" };
 // Bukharian: Russian voice first (speaks the Russian-style letter name in `spoken`), else a Tajik
 // voice (reads the actual Cyrillic letter, incl. Ғ Қ Ӣ Ӯ Ҳ Ҷ natively), else the romanized name.
 const LETTER_VOICE_FALLBACKS = { bukharian: [{ loc: "ru-RU", useSpoken: true }, { loc: "tg-TJ", useSpoken: false }] };
@@ -1790,7 +1797,7 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
           </Pressable>
           <Text style={styles.homeHeaderEyebrow}>THE SILK ROAD</Text>
           <Text style={styles.homeTitle}>Language Lab</Text>
-          <Text style={styles.homeSubtitle}>Seven ancient languages, one modern method</Text>
+          <Text style={styles.homeSubtitle}>Nine Silk Road languages, one modern method</Text>
           {profile && (
             <Pressable
               onPress={onSwitchProfile}

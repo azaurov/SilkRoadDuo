@@ -141,7 +141,7 @@ CHECK in `ExerciseWordArrange` appears when `placed.length >= ex.correct_order.l
 
 All exercise types show a 🔊 button. On app start, a retry loop calls `Speech.getAvailableVoicesAsync()` until voices load (Android TTS engine initializes asynchronously). The `availableTtsLocales` set is populated from returned voices; only locales present in this set use native script TTS — others fall back to romanized text.
 
-`SPEECH_LOCALE` map: `{ farsi: "fa-IR", arabic: "ar-SA", uzbek: "uz-UZ", hebrew: "he-IL" }`.
+`SPEECH_LOCALE` map: `{ farsi: "fa-IR", arabic: "ar-SA", uzbek: "uz-UZ", hebrew: "he-IL", armenian: "hy-AM" }`.
 
 Android TTS silently falls back to the default locale (English) when a requested locale isn't installed — it does not throw errors. This produces inaudible output for RTL scripts if the locale isn't in `availableTtsLocales`.
 
@@ -151,7 +151,7 @@ The Prince of Persia theme (`assets/prince_of_persia.mp3`) plays on app launch v
 
 ### Language config
 
-`LANGS` array contains 8 languages: Bukharian, Farsi, Sogdian, Arabic, Uzbek, Hebrew, Aramaic, Futhark (Old Norse; runes via bundled NotoSansRunic on the alphabet screen and on MCQ prompt cards, where `word_native` is derived from the romanized word by `assets/lib/runes.js`, never by the AI). Each entry has `id`, `name`, `native`, `emoji`, and three color values (`color`, `shadow`, `pale`) used pervasively for per-language theming.
+`LANGS` array contains 9 languages: Bukharian, Farsi, Sogdian, Arabic, Uzbek, Hebrew, Aramaic, Futhark (Old Norse; runes via bundled NotoSansRunic on the alphabet screen and on MCQ prompt cards, where `word_native` is derived from the romanized word by `assets/lib/runes.js`, never by the AI), Armenian (Eastern Armenian; Armenian script rendered with system fonts). Each entry has `id`, `name`, `native`, `emoji`, and three color values (`color`, `shadow`, `pale`) used pervasively for per-language theming.
 
 Sogdian uses romanized transliteration only — both `word` and `word_native` are romanized in prompts, and `word_native` is deleted from AI responses.
 
