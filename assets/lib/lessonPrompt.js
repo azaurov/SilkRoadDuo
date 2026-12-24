@@ -51,7 +51,7 @@ export function buildPrompt(langId, topicId, personalization) {
     hebrew: "Hebrew (use Hebrew script for word_native, e.g., שלום, ספר, בית — do NOT use Arabic or Latin script for word_native)",
     aramaic: "Aramaic (Classical/Syriac, romanized transliteration only for both word and word_native — do NOT output Syriac script)",
     futhark: "Old Norse (the language of the Elder Futhark rune tradition; use normalized Old Norse spelling in Latin letters for both word and word_native — do NOT output rune characters)",
-    armenian: "Eastern Armenian (use Armenian script for word_native, e.g., բարև, ջուր, տուն, and clear Latin romanization for word, e.g., barev, jur, tun — do NOT use Cyrillic, Arabic, or Latin script for word_native)",
+    armenian: "Eastern Armenian (use Armenian script for word_native, e.g., բարև, ջուր, տուն, ցտեսություն, and standard Eastern Armenian Latin romanization for word, e.g., barev, jur, tun, tstesutyun, shnorhakalutyun — do NOT insert an extra 'e' for an unwritten schwa (write tstesutyun, NOT tsetesutyun), use 'ə' only for written ը vowels, and do NOT use Cyrillic, Arabic, or Latin script for word_native)",
   };
   const topicHint = topicId ? ` Focus the vocabulary on the topic: "${topicId}".` : "";
   const difficulty = personalization?.difficulty || "beginner";
