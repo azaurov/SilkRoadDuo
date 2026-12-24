@@ -236,7 +236,11 @@ export const ALPHABETS = {
         [{x:0.48,y:0.28}],
       ] },
     { letter: "ܫ", name: "shin",  sound: "sh",                                          englishLike: "sh — shoe",
-      strokePath: [{x:0.37,y:0.42},{x:0.64,y:0.42},{x:0.50,y:0.43},{x:0.50,y:0.62},{x:0.28,y:0.61},{x:0.75,y:0.61}] },
+      strokePaths: [
+        [{x:0.37,y:0.42},{x:0.64,y:0.42}],
+        [{x:0.50,y:0.42},{x:0.50,y:0.62}],
+        [{x:0.28,y:0.61},{x:0.75,y:0.61}],
+      ] },
     { letter: "ܬ", name: "taw",   sound: "t, or 'th' (as in \"thin\") when softened after a vowel", englishLike: "t — top (or th — thin)",
       strokePath: [{x:0.40,y:0.24},{x:0.47,y:0.41},{x:0.38,y:0.48},{x:0.35,y:0.58},{x:0.44,y:0.64},{x:0.51,y:0.58},{x:0.51,y:0.45},{x:0.56,y:0.41},{x:0.63,y:0.47},{x:0.68,y:0.63}] },
   ],
