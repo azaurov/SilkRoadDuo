@@ -1359,7 +1359,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
           pointerEvents="none"
           style={[
             styles.tracingGuide,
-            { fontSize: size * (String(letter).length >= 2 ? 0.5 : 0.65), lineHeight: size, color: "#00000022" },
+            { fontSize: size * (String(letter).replace(/[\u0591-\u05C7]/g, "").length >= 2 ? 0.5 : 0.65), lineHeight: size, color: "#00000022" },
             fontFamily && { fontFamily, fontWeight: "400" },
             Platform.OS === "web" && { userSelect: "none", pointerEvents: "none" },
           ]}
