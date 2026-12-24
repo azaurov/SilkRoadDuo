@@ -15,7 +15,7 @@ const shuffle = (a) => {
 };
 const pick = (arr, n) => shuffle(arr).slice(0, n);
 
-function buildLesson(pool, phrases, { hasNative = false, hint = "Arrange the words to match the English phrase." } = {}) {
+export function buildLesson(pool, phrases, { hasNative = false, hint = "Arrange the words to match the English phrase." } = {}) {
   const mcqWords = pick(pool, 11);
   let m = 0;
   const mcq = () => {
@@ -60,7 +60,7 @@ function buildLesson(pool, phrases, { hasNative = false, hint = "Arrange the wor
 
 // Each native-script pool entry: [romanized, nativeScript, english]
 // Each romanized-only pool entry: [romanized, english]
-const STARTER_LESSONS = {
+export const STARTER_LESSONS = {
   bukharian: {
     hasNative: true,
     hint: "Bukharian word order here follows the English phrase.",

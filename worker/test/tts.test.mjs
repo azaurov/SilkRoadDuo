@@ -250,7 +250,7 @@ test("the Sogdian letter waw is read by the Farsi voice as in Persian", () => {
 });
 
 test("scholarly letters from AI lessons still convert", () => {
-  for (const [lang, word] of [["aramaic", "qelû"], ["aramaic", "sāḫ"], ["sogdian", "pʰa"], ["sogdian", "kʷar"]]) {
+  for (const [lang, word] of [["aramaic", "qelû"], ["aramaic", "sāḫ"], ["sogdian", "pʰa"], ["sogdian", "kʷar"], ["aramaic", "sap̄ra"]]) {
     assert.ok(convert(lang, word), word);
   }
 });

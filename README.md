@@ -162,3 +162,9 @@ scripts/
 ## Author
 
 [azaurov](https://github.com/azaurov)
+
+## Lesson packs
+
+`node scripts/generate-lessons.mjs --ai` rebuilds `assets/lib/lessonPacks.js`: real vocabulary first,
+AI only to fill gaps. Vocabulary from [Wiktionary](https://en.wiktionary.org) (via kaikki.org) is
+licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

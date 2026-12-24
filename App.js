@@ -24,6 +24,7 @@ import { STROKE_PATHS } from "./assets/lib/strokePaths";
 import { cleanExercises, parseLessonText } from "./assets/lib/lessonClean";
 import { futharkStaticLesson } from "./assets/lib/futharkStatic";
 import { staticLesson, hasStaticLesson } from "./assets/lib/staticLessons";
+import { packLesson } from "./assets/lib/packLesson";
 import { toRunes } from "./assets/lib/runes";
 
 const { width: SCREEN_W } = Dimensions.get("window");
@@ -233,6 +234,9 @@ async function fetchLesson(langId, topicId, personalization) {
     const fixed = futharkStaticLesson(topicId);
     if (fixed) return fixed;
   }
+  // Generated packs of real vocabulary come first; live AI covers the topics without one.
+  const packed = packLesson(langId, topicId);
+  if (packed) return cleanExercises(packed, langId);
   const prompt = LESSON_PROXY_URL ? null : buildPrompt(langId, topicId, personalization);
   // Fallback chain: try all backends in order, starting with the configured
   // one, and fall through to the next on ANY failure (rate/size limits, a
@@ -735,6 +739,7 @@ function TopicScreen({ lang, onSelect, onBack }) {
             </TouchableOpacity>
           );
         })}
+        <Text style={{ fontSize: 11, color: "#AFAFAF", textAlign: "center" }}>Some vocabulary is from Wiktionary (CC BY-SA 4.0).</Text>
       </ScrollView>
     </SafeAreaView>
   );

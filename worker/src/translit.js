@@ -28,7 +28,8 @@ const FOLD = {
 function eachWord(text, convert) {
   // Drop sentence punctuation and unify apostrophe variants before converting.
   const clean = text.normalize("NFC").toLowerCase().replace(/[.,!?;:…"“”()]/g, " ").replace(/[’‘ʼ]/g, "'")
-    .replace(/./gu, (c) => FOLD[c] ?? c);
+    .replace(/./gu, (c) => FOLD[c] ?? c)
+    .replace(/p\u0304/g, "p"); // p with macron has no single code point
   const words = clean.split(/[\s\-]+/).filter(Boolean).map(convert);
   return words.length && words.every(Boolean) ? words.join(" ") : null;
 }

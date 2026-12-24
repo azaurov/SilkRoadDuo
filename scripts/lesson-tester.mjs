@@ -19,6 +19,8 @@ const { auditLesson } = await lib("assets/lib/lessonAudit.js");
 const { cleanExercises, parseLessonText } = await lib("assets/lib/lessonClean.js");
 const { staticLesson, STATIC_LANG_TOPICS } = await lib("assets/lib/staticLessons.js");
 const { LESSON_LANGS } = await lib("assets/lib/lessonPrompt.js");
+const { packLesson } = await lib("assets/lib/packLesson.js");
+const { LESSON_PACKS } = await lib("assets/lib/lessonPacks.js");
 const { ALPHABETS } = await lib("assets/lib/alphabets.js");
 const { validateTtsParams } = await lib("worker/src/tts.js");
 const { convert } = await lib("worker/src/translit.js");
@@ -58,6 +60,15 @@ for (const [langId, topics] of Object.entries(STATIC_LANG_TOPICS)) {
     for (let run = 0; run < 100; run++) {
       try { checkLesson(`built-in ${langId}/${topic}`, langId, cleanExercises(staticLesson(langId, topic), langId)); }
       catch (e) { add(`built-in ${langId}/${topic}`, "error", `crashed: ${e.message}`); break; }
+    }
+  }
+}
+// Generated packs are shuffled too.
+for (const [langId, topics] of Object.entries(LESSON_PACKS)) {
+  for (const topic of Object.keys(topics)) {
+    for (let run = 0; run < 20; run++) {
+      try { checkLesson(`pack ${langId}/${topic}`, langId, cleanExercises(packLesson(langId, topic), langId)); }
+      catch (e) { add(`pack ${langId}/${topic}`, "error", `crashed: ${e.message}`); break; }
     }
   }
 }
