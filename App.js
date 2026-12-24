@@ -20,6 +20,7 @@ import { recordAnswers, getPersonalization, itemKeyFor } from "./assets/lib/lear
 import { pushProfile, pullProfile } from "./assets/lib/cloudSync";
 import { buildPrompt } from "./assets/lib/lessonPrompt";
 import { ALPHABETS } from "./assets/lib/alphabets";
+import { STROKE_PATHS } from "./assets/lib/strokePaths";
 import { cleanExercises } from "./assets/lib/lessonClean";
 import { futharkStaticLesson } from "./assets/lib/futharkStatic";
 import { staticLesson, hasStaticLesson } from "./assets/lib/staticLessons";
@@ -865,6 +866,21 @@ async function speakLetter(lang, entry) {
   await fallback();
 }
 
+// Bundled Regular Noto fonts ensure identical glyph metrics and pixel-exact
+// tracing-guide alignment across web, Android, and iOS.
+const ALPHABET_FONT = {
+  futhark: "NotoSansRunic",
+  aramaic: "NotoSansSyriac",
+  hebrew: "NotoSansHebrew",
+  armenian: "NotoSansArmenian",
+  arabic: "NotoSansArabic",
+  farsi: "NotoSansArabic",
+  bukharian: "NotoSans",
+  uzbek: "NotoSans",
+  sogdian: "NotoSans",
+};
+const alphabetFontStyle = (langId) => ALPHABET_FONT[langId] ? { fontFamily: ALPHABET_FONT[langId], fontWeight: "400" } : null;
+
 /* ─── Alphabet: letter grid ─────────────────────────────────────────────── */
 function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
   const letters = ALPHABETS[lang.id] || [];
@@ -890,7 +906,7 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
               onPress={() => onSelectLetter(i)}
               activeOpacity={0.8}
             >
-              <Text style={[styles.letterTileGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }, lang.id === "aramaic" && { fontFamily: "NotoSansSyriac", fontWeight: "400" }]}>
+              <Text style={[styles.letterTileGlyph, { color: lang.color }, alphabetFontStyle(lang.id)]}>
                 {entry.letter}
               </Text>
               <Text style={styles.letterTileName}>{entry.name}</Text>
@@ -972,12 +988,13 @@ function projectToPath(pts, cum, total, x, y, minT = 0, maxT = 1) {
   return best;
 }
 
-// Mark coverage bucket(s) between prevT and t without letting a single jump
-// across a self-intersecting letter falsely fill the entire path.
-function markBuckets(targetSet, prevT, t) {
+// Mark coverage bucket(s) between prevT and t. projectToPath enforces a forward
+// window (wider on short strokes so quick flicks across serifs/ticks complete
+// cleanly), so fill every bucket swept between prevT and t.
+function markBuckets(targetSet, prevT, t, maxJump = 0.45) {
   const toIdx = (v) => Math.max(0, Math.min(TRACE_BUCKETS - 1, Math.floor(v * TRACE_BUCKETS)));
   const idx = toIdx(t);
-  if (prevT == null || Math.abs(t - prevT) > 0.35) {
+  if (prevT == null || Math.abs(t - prevT) > maxJump) {
     targetSet.add(idx);
     return;
   }
@@ -1176,12 +1193,13 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
       if (strokeFailed.current || progressRef.current >= 1) return;
       const meta = strokeMetas[Math.min(strokeIdxRef.current, strokeMetas.length - 1)];
       if (meta.isDot) return; // tap-dot completes on grant/release
-      // Mid-stroke: search a forward-biased window around lastT so crossing
-      // over an earlier segment (tet, semkat, qop, shin, taw) never snaps
-      // backwards and falsely rejects the stroke.
+      // Mid-stroke: search a forward-biased window around lastT (at least 0.35,
+      // or ~90px worth on short ticks/serifs so quick swipes never get clamped
+      // short of the end while long looping letters stay locked against crossings).
       const prevT = lastT.current;
+      const maxAdv = meta.total > 0 ? Math.max(0.35, 90 / meta.total) : 1;
       const hit = prevT !== null
-        ? projectToPath(meta.pts, meta.cum, meta.total, x, y, Math.max(0, prevT - 0.08), Math.min(1, prevT + 0.35))
+        ? projectToPath(meta.pts, meta.cum, meta.total, x, y, Math.max(0, prevT - 0.08), Math.min(1, prevT + maxAdv))
         : projectToPath(meta.pts, meta.cum, meta.total, x, y);
       if (hit.dist > TRACE_SNAP_RADIUS_PT) {
         const full = prevT !== null ? projectToPath(meta.pts, meta.cum, meta.total, x, y) : hit;
@@ -1198,7 +1216,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
       currentPath.current += currentPath.current
         ? ` L${px.toFixed(1)},${py.toFixed(1)}`
         : `M${px.toFixed(1)},${py.toFixed(1)}`;
-      markBuckets(strokeBuckets.current, prevT, t);
+      markBuckets(strokeBuckets.current, prevT, t, maxAdv + 0.1);
       lastT.current = t;
       const combined = new Set(coveredBuckets.current);
       for (const b of strokeBuckets.current) combined.add(b);
@@ -1276,7 +1294,13 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
         appendPoint(x, y);
         forceRender((n) => n + 1);
       },
-      onPanResponderRelease: finishStroke,
+      onPanResponderRelease: (evt) => {
+        if (evt?.nativeEvent?.pageX != null && evt?.nativeEvent?.pageY != null) {
+          const { x, y } = toLocal(evt);
+          appendPoint(x, y);
+        }
+        finishStroke();
+      },
       onPanResponderTerminate: finishStroke,
     })
   ).current;
@@ -1335,7 +1359,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
           pointerEvents="none"
           style={[
             styles.tracingGuide,
-            { fontSize: size * 0.65, lineHeight: size, color: "#00000022" },
+            { fontSize: size * (String(letter).length >= 2 ? 0.5 : 0.65), lineHeight: size, color: "#00000022" },
             fontFamily && { fontFamily, fontWeight: "400" },
             Platform.OS === "web" && { userSelect: "none", pointerEvents: "none" },
           ]}
@@ -1445,6 +1469,9 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
   if (!entry) return null;
   const speak = () => speakLetter(lang, entry);
   const remeasure = () => measureTraceRef.current?.();
+  // For "A a" / "А а" / "Ա ա" / "Sh sh" pairs, trace the primary glyph so it fills the canvas.
+  const traceGlyph = entry.letter.includes(" ") ? entry.letter.split(" ")[0] : entry.letter;
+  const traceStrokes = entry.strokePaths || STROKE_PATHS[lang.id]?.[traceGlyph] || STROKE_PATHS[lang.id]?.[entry.letter];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -1460,7 +1487,7 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView
-        scrollEnabled={!isTracing}
+        scrollEnabled={Platform.OS === "web" || !isTracing}
         onScroll={remeasure}
         onScrollEndDrag={remeasure}
         onMomentumScrollEnd={remeasure}
@@ -1469,7 +1496,7 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
         contentContainerStyle={{ padding: 20, alignItems: "center", paddingBottom: 40 }}
       >
         <View style={[styles.promptCard, { backgroundColor: lang.pale, borderColor: lang.color + "44", width: "100%" }]}>
-          <Text style={[styles.letterBigGlyph, { color: lang.color }, lang.id === "futhark" && { fontFamily: "NotoSansRunic", fontWeight: "400" }, lang.id === "aramaic" && { fontFamily: "NotoSansSyriac", fontWeight: "400" }]}>
+          <Text style={[styles.letterBigGlyph, { color: lang.color }, alphabetFontStyle(lang.id)]}>
             {entry.letter}
           </Text>
           <Text style={styles.promptRomanized}>{entry.name}</Text>
@@ -1498,11 +1525,11 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
             // handlers would keep closing over the previous letter's guide
             // geometry (and drawn strokes/progress) after Next/Prev.
             key={`${lang.id}-${letterIndex}`}
-            letter={entry.letter}
-            fontFamily={lang.id === "futhark" ? "NotoSansRunic" : lang.id === "aramaic" ? "NotoSansSyriac" : undefined}
+            letter={traceGlyph}
+            fontFamily={ALPHABET_FONT[lang.id]}
             color={lang.color}
             strokePath={entry.strokePath}
-            strokePaths={entry.strokePaths}
+            strokePaths={traceStrokes}
             measureRef={measureTraceRef}
             onTracingChange={setIsTracing}
           />
@@ -2322,6 +2349,10 @@ export default function App() {
     NotoSansOldUyghur: require("./assets/fonts/NotoSansOldUyghur-Regular.ttf"),
     NotoSansRunic: require("./assets/fonts/NotoSansRunic-Regular.ttf"),
     NotoSansSyriac: require("./assets/fonts/NotoSansSyriac-Regular.ttf"),
+    NotoSansHebrew: require("./assets/fonts/NotoSansHebrew-Regular.ttf"),
+    NotoSansArabic: require("./assets/fonts/NotoSansArabic-Regular.ttf"),
+    NotoSansArmenian: require("./assets/fonts/NotoSansArmenian-Regular.ttf"),
+    NotoSans: require("./assets/fonts/NotoSans-Regular.ttf"),
   });
 
   const [screen, setScreen] = useState("home");
