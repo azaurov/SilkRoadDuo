@@ -181,13 +181,22 @@ export const ALPHABETS = {
   // identically on web, Android, and iOS.
   aramaic: [
     { letter: "ܐ", name: "alap",  sound: "silent glottal stop — carries whatever vowel is marked", englishLike: "the catch in \"uh-oh\"",
-      strokePath: [{x:0.78,y:0.28},{x:0.60,y:0.40},{x:0.44,y:0.45},{x:0.27,y:0.42},{x:0.30,y:0.63}] },
+      strokePaths: [
+        [{x:0.78,y:0.28},{x:0.60,y:0.40},{x:0.44,y:0.45},{x:0.27,y:0.42},{x:0.30,y:0.63}],
+        [{x:0.42,y:0.45},{x:0.56,y:0.55},{x:0.69,y:0.63}],
+      ] },
     { letter: "ܒ", name: "bet",   sound: "b, or v when softened",                       englishLike: "b — boy",
       strokePath: [{x:0.36,y:0.41},{x:0.67,y:0.41},{x:0.74,y:0.48},{x:0.72,y:0.60},{x:0.34,y:0.62},{x:0.23,y:0.59}] },
     { letter: "ܓ", name: "gamal", sound: "hard g, or a softer throat sound between vowels", englishLike: "g — go",
-      strokePath: [{x:0.46,y:0.33},{x:0.65,y:0.56},{x:0.96,y:0.86}] },
+      strokePaths: [
+        [{x:0.46,y:0.33},{x:0.65,y:0.56},{x:0.96,y:0.86}],
+        [{x:0.75,y:0.70},{x:0.47,y:0.64},{x:0.18,y:0.63}],
+      ] },
     { letter: "ܕ", name: "dalat", sound: "d, or 'th' (as in \"this\") when softened after a vowel", englishLike: "d — dog (or th — this)",
-      strokePath: [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}] },
+      strokePaths: [
+        [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}],
+        [{x:0.46,y:0.55}],
+      ] },
     { letter: "ܗ", name: "he",    sound: "h",                                           englishLike: "h — hat",
       strokePath: [{x:0.46,y:0.42},{x:0.34,y:0.38},{x:0.25,y:0.46},{x:0.26,y:0.57},{x:0.36,y:0.62},{x:0.45,y:0.55},{x:0.50,y:0.43},{x:0.63,y:0.39},{x:0.72,y:0.47},{x:0.71,y:0.59},{x:0.62,y:0.62}] },
     { letter: "ܘ", name: "waw",   sound: "w, or a long 'oo' vowel",                     englishLike: "w — win",
@@ -211,7 +220,10 @@ export const ALPHABETS = {
     { letter: "ܣ", name: "semkat",sound: "s",                                           englishLike: "s — sun",
       strokePath: [{x:0.48,y:0.43},{x:0.35,y:0.40},{x:0.28,y:0.49},{x:0.31,y:0.60},{x:0.43,y:0.62},{x:0.49,y:0.54},{x:0.51,y:0.44},{x:0.64,y:0.40},{x:0.71,y:0.49},{x:0.68,y:0.60},{x:0.56,y:0.62}] },
     { letter: "ܥ", name: "ʿe",    sound: "deep throat catch",                           englishLike: "no true English equivalent",
-      strokePath: [{x:0.40,y:0.40},{x:0.54,y:0.60},{x:0.78,y:0.62}] },
+      strokePaths: [
+        [{x:0.40,y:0.40},{x:0.54,y:0.60}],
+        [{x:0.24,y:0.62},{x:0.78,y:0.62}],
+      ] },
     { letter: "ܦ", name: "pe",    sound: "p, or f when softened",                       englishLike: "p — pen",
       strokePath: [{x:0.58,y:0.47},{x:0.46,y:0.46},{x:0.44,y:0.39},{x:0.52,y:0.33},{x:0.60,y:0.37},{x:0.66,y:0.49},{x:0.68,y:0.62},{x:0.32,y:0.62},{x:0.25,y:0.60}] },
     { letter: "ܨ", name: "sade",  sound: "emphatic s (said deeper in the throat)",      englishLike: "s — sun, heavier and darker",
@@ -219,7 +231,10 @@ export const ALPHABETS = {
     { letter: "ܩ", name: "qop",   sound: "k, deep in the throat",                       englishLike: "k — kite, said further back",
       strokePath: [{x:0.40,y:0.42},{x:0.56,y:0.41},{x:0.69,y:0.46},{x:0.72,y:0.57},{x:0.66,y:0.62},{x:0.45,y:0.62},{x:0.37,y:0.57},{x:0.39,y:0.46},{x:0.40,y:0.62},{x:0.31,y:0.65}] },
     { letter: "ܪ", name: "resh",  sound: "rolled r",                                    englishLike: "rolled r, like Spanish 'r'",
-      strokePath: [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}] },
+      strokePaths: [
+        [{x:0.38,y:0.40},{x:0.57,y:0.40},{x:0.61,y:0.45},{x:0.63,y:0.64}],
+        [{x:0.48,y:0.28}],
+      ] },
     { letter: "ܫ", name: "shin",  sound: "sh",                                          englishLike: "sh — shoe",
       strokePath: [{x:0.37,y:0.42},{x:0.64,y:0.42},{x:0.50,y:0.43},{x:0.50,y:0.62},{x:0.28,y:0.61},{x:0.75,y:0.61}] },
     { letter: "ܬ", name: "taw",   sound: "t, or 'th' (as in \"thin\") when softened after a vowel", englishLike: "t — top (or th — thin)",

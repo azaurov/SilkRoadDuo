@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, Animated, ActivityIndicator, StatusBar,
@@ -994,20 +994,22 @@ function ArrowHead({ pts, cum, total, at, color }) {
   );
 }
 
-// Guided tracing: an animated helper dot glides along the dashed path and
-// arrowheads show the direction. Strokes within TRACE_SNAP_RADIUS_PT snap
-// cleanly onto the guide line; strokes that stray off-track or go backwards
-// trigger "Try again". Falls back to unguided free tracing when no strokePath
-// is supplied for a language yet.
-function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, measureRef, onTracingChange }) {
+// Guided tracing: supports single (`strokePath`) or multi-stroke (`strokePaths`,
+// including 1-point tap-dots for letters like dalat and resh). An animated helper
+// arrow glides along the active stroke; strokes within TRACE_SNAP_RADIUS_PT snap
+// onto the line, while off-track/backwards strokes show "Try again". Falls back
+// to free tracing when no guide is supplied.
+function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, strokePaths, measureRef, onTracingChange }) {
   const [paths, setPaths] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [strokeIdx, setStrokeIdx] = useState(0);
   const [statusMsg, setStatusMsg] = useState(null); // null | "off" | "backwards"
   const [helperAt, setHelperAt] = useState(0);
   const [activelyDrawing, setActivelyDrawing] = useState(false);
   const currentPath = useRef("");
   const coveredBuckets = useRef(new Set());
   const strokeBuckets = useRef(new Set());
+  const strokeIdxRef = useRef(0);
   const lastT = useRef(null);
   const strokeFailed = useRef(false);
   const failReason = useRef(null);
@@ -1019,28 +1021,35 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
   const boxOffset = useRef({ x: 0, y: 0 });
   const boxRef = useRef(null);
 
-  const guided = Array.isArray(strokePath) && strokePath.length > 1;
-  const pts = guided ? strokePath.map((p) => ({ x: p.x * size, y: p.y * size })) : null;
-  const { total, cum } = guided ? tracePathLength(pts) : { total: 0, cum: [] };
-  const complete = guided && progress >= TRACE_COMPLETE_RATIO;
+  const strokes = Array.isArray(strokePaths) && strokePaths.length > 0
+    ? strokePaths.map((sp) => sp.map((p) => ({ x: p.x * size, y: p.y * size })))
+    : (Array.isArray(strokePath) && strokePath.length > 0 ? [strokePath.map((p) => ({ x: p.x * size, y: p.y * size }))] : []);
+  const guided = strokes.length > 0;
+  const strokeMetas = strokes.map((pts) => {
+    const isDot = pts.length === 1;
+    const { total, cum } = isDot ? { total: 0, cum: [0] } : tracePathLength(pts);
+    return { pts, isDot, total, cum };
+  });
+  const activeIdx = Math.min(strokeIdx, Math.max(0, strokeMetas.length - 1));
+  const activeMeta = guided ? strokeMetas[activeIdx] : null;
+  const complete = guided && progress >= 1;
 
-  // Gentle looping guide dot showing start → end direction while idle.
+  // Gentle looping guide arrow showing start → end direction on the active stroke.
   useEffect(() => {
-    if (!guided || complete || activelyDrawing) return;
+    if (!guided || complete || activelyDrawing || activeMeta?.isDot) return;
     let rafId;
     let startTs = null;
     const cycleMs = 2600;
     const tick = (ts) => {
       if (startTs == null) startTs = ts;
       const elapsed = (ts - startTs) % cycleMs;
-      // Pause briefly at the end before restarting from the green start dot.
       const frac = Math.min(1, elapsed / (cycleMs * 0.8));
       setHelperAt(frac);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [guided, complete, activelyDrawing]);
+  }, [guided, complete, activelyDrawing, activeIdx, activeMeta?.isDot]);
 
   const measureBox = useCallback(() => {
     const el = boxRef.current;
@@ -1099,11 +1108,24 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
     };
   };
 
+  const advanceCompletedStroke = () => {
+    const nextIdx = strokeIdxRef.current + 1;
+    coveredBuckets.current = new Set();
+    strokeBuckets.current = new Set();
+    if (nextIdx >= strokeMetas.length) {
+      progressRef.current = 1;
+      setProgress(1);
+    } else {
+      strokeIdxRef.current = nextIdx;
+      setStrokeIdx(nextIdx);
+      const ratio = nextIdx / strokeMetas.length;
+      progressRef.current = ratio;
+      setProgress(ratio);
+    }
+    setStatusMsg(null);
+  };
+
   const finishStroke = () => {
-    // Snapshot before clearing: setPaths's updater can run after this
-    // function returns, by which point currentPath.current would already
-    // be "" — reading the ref inside the updater silently pushed empty
-    // strings (paths.length grew, but every path was invisible/empty).
     const finished = currentPath.current;
     const failed = strokeFailed.current;
     const reason = failReason.current;
@@ -1113,21 +1135,30 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
     failReason.current = null;
     setActivelyDrawing(false);
 
-    if (guided && failed) {
-      setStatusMsg(reason || "off");
-    } else if (finished.includes("L")) {
-      // Require at least one actual line segment — a bare tap (grant with
-      // no move) would otherwise push an invisible zero-length "traced" path.
-      setPaths((prev) => [...prev, finished]);
-      if (guided) {
+    if (guided && progressRef.current < 1) {
+      const meta = strokeMetas[Math.min(strokeIdxRef.current, strokeMetas.length - 1)];
+      if (failed) {
+        setStatusMsg(reason || "off");
+      } else if (meta.isDot && finished.startsWith("DOT:")) {
+        setPaths((prev) => [...prev, finished]);
+        advanceCompletedStroke();
+      } else if (finished.includes("L")) {
+        setPaths((prev) => [...prev, finished]);
         for (const b of strokeBuckets.current) coveredBuckets.current.add(b);
-        const ratio = coveredBuckets.current.size / TRACE_BUCKETS;
-        progressRef.current = ratio;
-        setProgress(ratio);
-        setStatusMsg(null);
+        const cov = coveredBuckets.current.size / TRACE_BUCKETS;
+        if (cov >= TRACE_COMPLETE_RATIO) {
+          advanceCompletedStroke();
+        } else {
+          const ratio = (strokeIdxRef.current + cov) / strokeMetas.length;
+          progressRef.current = ratio;
+          setProgress(ratio);
+          setStatusMsg(null);
+        }
+      } else {
+        setStatusMsg("off");
       }
-    } else if (guided && !finished) {
-      setStatusMsg("off");
+    } else if (!guided && finished.includes("L")) {
+      setPaths((prev) => [...prev, finished]);
     }
     strokeBuckets.current = new Set();
     onTracingChange?.(false);
@@ -1136,8 +1167,10 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
 
   const appendPoint = (x, y) => {
     if (guided) {
-      if (strokeFailed.current) return;
-      const { dist, t, px, py } = projectToPath(pts, cum, total, x, y);
+      if (strokeFailed.current || progressRef.current >= 1) return;
+      const meta = strokeMetas[Math.min(strokeIdxRef.current, strokeMetas.length - 1)];
+      if (meta.isDot) return; // tap-dot completes on grant/release
+      const { dist, t, px, py } = projectToPath(meta.pts, meta.cum, meta.total, x, y);
       if (dist > TRACE_SNAP_RADIUS_PT) {
         strokeFailed.current = true;
         failReason.current = "off";
@@ -1160,8 +1193,9 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
       lastT.current = t;
       const combined = new Set(coveredBuckets.current);
       for (const b of strokeBuckets.current) combined.add(b);
-      const liveRatio = combined.size / TRACE_BUCKETS;
-      if (currentPath.current.includes("L") && liveRatio > progressRef.current) {
+      const cov = Math.min(1, combined.size / TRACE_BUCKETS);
+      const liveRatio = (strokeIdxRef.current + cov) / strokeMetas.length;
+      if (currentPath.current.includes("L") && liveRatio > progressRef.current && cov < TRACE_COMPLETE_RATIO) {
         progressRef.current = liveRatio;
         setProgress(liveRatio);
       }
@@ -1174,11 +1208,6 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
 
   const panResponder = useRef(
     PanResponder.create({
-      // Capture phase + block-native-responder: the tracing box sits inside
-      // a ScrollView, which will otherwise steal the gesture mid-drag as a
-      // vertical scroll (a diagonal or vertical stroke looks just like a
-      // scroll to the ScrollView) before enough move points are captured to
-      // draw a visible line.
       onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderTerminationRequest: () => false,
@@ -1193,17 +1222,32 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
         failReason.current = null;
         const { x, y } = toLocal(evt);
         if (guided) {
-          const { dist, t, px, py } = projectToPath(pts, cum, total, x, y);
-          if (dist <= TRACE_SNAP_RADIUS_PT) {
-            currentPath.current = `M${px.toFixed(1)},${py.toFixed(1)}`;
-            markBuckets(strokeBuckets.current, null, t);
-            lastT.current = t;
-            setStatusMsg(null);
+          if (progressRef.current >= 1) return;
+          const meta = strokeMetas[Math.min(strokeIdxRef.current, strokeMetas.length - 1)];
+          if (meta.isDot) {
+            const d = meta.pts[0];
+            if (Math.hypot(x - d.x, y - d.y) <= TRACE_SNAP_RADIUS_PT) {
+              currentPath.current = `DOT:${d.x.toFixed(1)},${d.y.toFixed(1)}`;
+              setStatusMsg(null);
+            } else {
+              strokeFailed.current = true;
+              failReason.current = "off";
+              currentPath.current = "";
+              setStatusMsg("off");
+            }
           } else {
-            strokeFailed.current = true;
-            failReason.current = "off";
-            currentPath.current = "";
-            setStatusMsg("off");
+            const { dist, t, px, py } = projectToPath(meta.pts, meta.cum, meta.total, x, y);
+            if (dist <= TRACE_SNAP_RADIUS_PT) {
+              currentPath.current = `M${px.toFixed(1)},${py.toFixed(1)}`;
+              markBuckets(strokeBuckets.current, null, t);
+              lastT.current = t;
+              setStatusMsg(null);
+            } else {
+              strokeFailed.current = true;
+              failReason.current = "off";
+              currentPath.current = "";
+              setStatusMsg("off");
+            }
           }
         } else {
           currentPath.current = `M${x.toFixed(1)},${y.toFixed(1)}`;
@@ -1223,6 +1267,8 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
   const clear = () => {
     setPaths([]);
     setProgress(0);
+    setStrokeIdx(0);
+    strokeIdxRef.current = 0;
     setStatusMsg(null);
     progressRef.current = 0;
     coveredBuckets.current = new Set();
@@ -1237,8 +1283,18 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
   const traced = paths.length > 0;
   const isError = guided && !!statusMsg;
   const guideColor = complete ? "#58CC02" : isError ? "#FF4B4B" : "#B0B0B0";
-  const helperPt = guided && !complete && !activelyDrawing ? pointAtFraction(pts, cum, total, helperAt) : null;
+  const helperPt = guided && !complete && !activelyDrawing && activeMeta && !activeMeta.isDot
+    ? pointAtFraction(activeMeta.pts, activeMeta.cum, activeMeta.total, helperAt)
+    : null;
   const pct = Math.min(100, Math.round(progress * 100));
+  const multi = strokeMetas.length > 1;
+  const renderUserMark = (d, key) => {
+    if (d.startsWith("DOT:")) {
+      const [dx, dy] = d.slice(4).split(",").map(Number);
+      return <Path key={key} d={`M ${dx - 8},${dy} a 8,8 0 1,0 16,0 a 8,8 0 1,0 -16,0`} fill={complete ? "#58CC02" : color} />;
+    }
+    return <Path key={key} d={d} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+  };
 
   return (
     <View style={{ alignItems: "center" }}>
@@ -1276,45 +1332,62 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
           height={size - TRACE_BORDER_PX * 2}
           viewBox={`0 0 ${size} ${size}`}
         >
-          {guided && (
+          {guided && strokeMetas.map((meta, idx) => {
+            const isActive = !complete && idx === activeIdx;
+            const isDone = complete || idx < activeIdx;
+            const sc = isDone ? "#58CC02" : isActive ? guideColor : "#D4D4D4";
+            if (meta.isDot) {
+              const d = meta.pts[0];
+              return (
+                <Path
+                  key={`g-${idx}`}
+                  d={`M ${d.x - 10},${d.y} a 10,10 0 1,0 20,0 a 10,10 0 1,0 -20,0`}
+                  fill={isDone ? "#58CC02" : isActive ? "#58CC0255" : "#E5E5E5"}
+                  stroke={sc}
+                  strokeWidth={isActive ? 2.5 : 1.5}
+                />
+              );
+            }
+            return (
+              <Fragment key={`g-${idx}`}>
+                <Path
+                  d={`M${meta.pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L")}`}
+                  stroke={sc}
+                  strokeWidth={isActive ? 3.5 : 2.5}
+                  strokeDasharray="9,7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                {isActive && (
+                  <>
+                    {/* start marker */}
+                    <Path d={`M ${meta.pts[0].x - 7},${meta.pts[0].y} a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0`} fill="#58CC02" />
+                    {/* direction arrows along the active stroke */}
+                    <ArrowHead pts={meta.pts} cum={meta.cum} total={meta.total} at={0.32} color={sc} />
+                    <ArrowHead pts={meta.pts} cum={meta.cum} total={meta.total} at={0.68} color={sc} />
+                    <ArrowHead pts={meta.pts} cum={meta.cum} total={meta.total} at={0.95} color={sc} />
+                  </>
+                )}
+              </Fragment>
+            );
+          })}
+          {/* animated tracer helper gliding along the active stroke */}
+          {helperPt && (
             <>
               <Path
-                d={`M${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L")}`}
-                stroke={guideColor}
-                strokeWidth={3}
-                strokeDasharray="9,7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
+                d={`M ${helperPt.x - 13},${helperPt.y} a 13,13 0 1,0 26,0 a 13,13 0 1,0 -26,0`}
+                fill={color + "33"}
               />
-              {/* start marker */}
-              <Path d={`M ${pts[0].x - 7},${pts[0].y} a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0`} fill="#58CC02" />
-              {/* direction arrows along the stroke */}
-              <ArrowHead pts={pts} cum={cum} total={total} at={0.32} color={guideColor} />
-              <ArrowHead pts={pts} cum={cum} total={total} at={0.68} color={guideColor} />
-              <ArrowHead pts={pts} cum={cum} total={total} at={0.95} color={guideColor} />
-              {/* animated tracer helper gliding along the path */}
-              {helperPt && (
-                <>
-                  <Path
-                    d={`M ${helperPt.x - 13},${helperPt.y} a 13,13 0 1,0 26,0 a 13,13 0 1,0 -26,0`}
-                    fill={color + "33"}
-                  />
-                  <Path
-                    d="M -6,-4.5 L 7,0 L -6,4.5 Z"
-                    fill={color}
-                    transform={`translate(${helperPt.x}, ${helperPt.y}) rotate(${helperPt.angle})`}
-                  />
-                </>
-              )}
+              <Path
+                d="M -6,-4.5 L 7,0 L -6,4.5 Z"
+                fill={color}
+                transform={`translate(${helperPt.x}, ${helperPt.y}) rotate(${helperPt.angle})`}
+              />
             </>
           )}
-          {paths.map((d, i) => (
-            <Path key={i} d={d} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          ))}
-          {currentPath.current ? (
-            <Path d={currentPath.current} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          ) : null}
+          {paths.map((d, i) => renderUserMark(d, i))}
+          {currentPath.current ? renderUserMark(currentPath.current, "cur") : null}
         </Svg>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 }}>
@@ -1323,7 +1396,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
         </TouchableOpacity>
         {guided && (
           <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#46A302" : isError ? "#CC1111" : "#6B7280" }}>
-            {complete ? "100% ✓" : isError ? "Try again" : `${pct}%`}
+            {complete ? "100% ✓" : isError ? "Try again" : multi ? `Step ${activeIdx + 1}/${strokeMetas.length} · ${pct}%` : `${pct}%`}
           </Text>
         )}
       </View>
@@ -1334,8 +1407,12 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, meas
               : statusMsg === "backwards"
                 ? "Try again — follow the arrow direction from the green dot."
                 : statusMsg === "off"
-                  ? "Try again — stay right on the dashed line."
-                  : "Start at the green dot and follow the moving arrow.")
+                  ? (activeMeta?.isDot ? "Try again — tap right on the highlighted dot." : "Try again — stay right on the dashed line.")
+                  : activeMeta?.isDot
+                    ? "Now tap the highlighted dot to finish the letter."
+                    : multi && activeIdx > 0
+                      ? `Now trace stroke ${activeIdx + 1} from the green dot.`
+                      : "Start at the green dot and follow the moving arrow.")
           : (traced ? "Nice — trace again as many times as you like." : "Trace the letter with your finger.")}
       </Text>
     </View>
@@ -1408,6 +1485,7 @@ function AlphabetLetterScreen({ lang, letterIndex, onBack, onNext, onPrev }) {
             fontFamily={lang.id === "futhark" ? "NotoSansRunic" : lang.id === "aramaic" ? "NotoSansSyriac" : undefined}
             color={lang.color}
             strokePath={entry.strokePath}
+            strokePaths={entry.strokePaths}
             measureRef={measureTraceRef}
             onTracingChange={setIsTracing}
           />
