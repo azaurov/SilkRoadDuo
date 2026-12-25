@@ -22,7 +22,7 @@ function tokenize(word, table) {
 // Scholarly letters the AI sometimes writes, folded to ones the tables know.
 const FOLD = {
   "â": "ā", "ê": "ē", "î": "ī", "ô": "ō", "û": "ū", "ə": "e", "ḫ": "kh", "ẖ": "kh", "ḵ": "kh",
-  "ḇ": "v", "ḡ": "gh", "ḏ": "dh", "ṯ": "th", "ʷ": "w", "ʰ": "",
+  "ă": "a", "ĕ": "e", "ŏ": "o", "ǝ": "e", "ħ": "ḥ", "ɣ": "γ", "ḍ": "d", "ḇ": "v", "ḡ": "gh", "ḏ": "dh", "ṯ": "th", "ʷ": "w", "ʰ": "",
 };
 
 function eachWord(text, convert) {

@@ -151,6 +151,8 @@ async function buildPack(langId, topic) {
   const counts = { wiktionary: 0, starter: 0, ai: 0 };
   const addWord = (e, source) => {
     const w = e.word.toLowerCase(), en = e.english.toLowerCase();
+    // AI sometimes hands back the English word as its own "translation", which gives the answer away.
+    if (source === "ai" && (w === en || en.includes(";"))) return;
     if (seenWord.has(w) || seenEnglish.has(en) || (cfg.hasNative && !cfg.native.test(e.native || ""))) return;
     seenWord.add(w); seenEnglish.add(en); counts[source]++;
     words.push(cfg.hasNative ? [e.word, e.native, e.english] : [e.word, e.english]);
