@@ -1,4 +1,4 @@
-# Silk Road Duo
+# Silk Road Tongues
 
 An AI-powered language learning app for 9 ancient and classical languages of the Silk Road. Built with React Native + Expo SDK 56, runs on Android, and installable as a PWA on iPhone via Safari.
 
@@ -30,7 +30,7 @@ An AI-powered language learning app for 9 ancient and classical languages of the
 - **TTS** — native speech for Arabic, Farsi, Hebrew, Uzbek (where device locale is installed)
 - **Local user profiles** — multiple profiles per device, each with independent XP / streak / achievements, persisted via AsyncStorage across cold restarts
 - **Gamification** — 3 hearts per lesson, 10 XP per correct answer, daily streak, 10 unlockable achievements
-- **Background music** — Prince of Persia theme, pauses during lessons
+- **Background music** — an original loop (`scripts/make-theme.py`), off by default, pauses during lessons
 - **PWA** — installable on iPhone via Safari → Share → Add to Home Screen; works offline after first load
 
 ---
@@ -120,7 +120,7 @@ assets/
     profiles.js                 # AsyncStorage profile CRUD + streak logic
     profiles_ui.js              # ProfileSelectScreen, ProfileCreateScreen, ProfileSwitcherModal
   fonts/                        # NotoSansOldUyghur, NotoSansSogdian
-  prince_of_persia.mp3
+  theme.mp3
 public/
   manifest.json                 # PWA web manifest
   sw.js                         # service worker (network-first, scope-relative)

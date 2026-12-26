@@ -1,4 +1,4 @@
-// Profile storage for Silk Road Duo.
+// Profile storage for Silk Road Tongues.
 // Each profile has its own stats, achievements, lesson progress, and
 // personalization data (per-topic accuracy, weak words, difficulty tier —
 // see assets/lib/learning.js).

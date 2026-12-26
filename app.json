@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Silk Road Duo",
+    "name": "Silk Road Tongues",
     "slug": "silk-road-duo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -33,7 +33,7 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./assets/icon.png",
-      "name": "Silk Road Duo",
+      "name": "Silk Road Tongues",
       "shortName": "SilkRoad",
       "themeColor": "#8B4513",
       "backgroundColor": "#F5ECD7",

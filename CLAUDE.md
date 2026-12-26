@@ -147,7 +147,7 @@ Android TTS silently falls back to the default locale (English) when a requested
 
 ### Background music
 
-The Prince of Persia theme (`assets/prince_of_persia.mp3`) plays on app launch via `useAudioPlayer` from `expo-audio`. It loops at 0.5 volume. `stopTheme()` / `resumeTheme()` pause/resume it when entering/leaving lesson screens.
+The background theme (`assets/theme.mp3`, an original loop made by `scripts/make-theme.py`) is off by default, toggled from the header, and plays via `useAudioPlayer` from `expo-audio`. It loops at 0.5 volume. `stopTheme()` / `resumeTheme()` pause/resume it when entering/leaving lesson screens.
 
 ### Language config
 

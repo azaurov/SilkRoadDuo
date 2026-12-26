@@ -1,4 +1,4 @@
-// Profile management screens for Silk Road Duo.
+// Profile management screens for Silk Road Tongues.
 // Screens:
 //   ProfileSelectScreen — landing picker (existing profiles + "Add new")
 //   ProfileCreateScreen — name + avatar + color picker
@@ -23,7 +23,7 @@ export function ProfileSelectScreen({ profiles, activeId, onSelectProfile, onCre
       <StatusBar barStyle="light-content" backgroundColor={HEADER_BG} />
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={styles.header}>
-          <Text style={styles.headerEyebrow}>SILK ROAD DUO</Text>
+          <Text style={styles.headerEyebrow}>SILK ROAD TONGUES</Text>
           <Text style={styles.headerTitle}>Who's learning?</Text>
           <Text style={styles.headerSubtitle}>
             {profiles.length === 0

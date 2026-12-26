@@ -21,7 +21,7 @@ export const BACKENDS = [
     model: "openai/gpt-oss-20b", maxTokens: 6500, extraBody: { reasoning_effort: "low" } },
   { name: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", keyEnv: "OPENROUTER_API_KEY",
     model: "google/gemma-4-31b-it:free", maxTokens: 8000,
-    extraHeaders: { "HTTP-Referer": "https://silkroadduo.app", "X-Title": "SilkRoadDuo" } },
+    extraHeaders: { "HTTP-Referer": "https://silkroadduo.app", "X-Title": "SilkRoadTongues" } },
   { name: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     keyEnv: "GEMINI_API_KEY", model: "gemini-3.6-flash", maxTokens: 8000 },
 ];

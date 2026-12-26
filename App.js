@@ -196,7 +196,7 @@ function backendRequest(backend, prompt) {
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${key}`,
-      ...(backend === "openrouter" && { "HTTP-Referer": "https://silkroadduo.app", "X-Title": "SilkRoadDuo" }),
+      ...(backend === "openrouter" && { "HTTP-Referer": "https://silkroadduo.app", "X-Title": "SilkRoadTongues" }),
     },
     body: JSON.stringify({
       model, max_tokens: maxTokens || 8000, messages: [{ role: "user", content: prompt }],
@@ -1887,7 +1887,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
   };
 
   const handleShareCode = () => {
-    Share.share({ message: `Join my Silk Road Duo battle! Room code: ${code}` }).catch(() => {});
+    Share.share({ message: `Join my Silk Road Tongues battle! Room code: ${code}` }).catch(() => {});
   };
 
   const resetToMenu = () => {
@@ -2391,7 +2391,7 @@ export default function App() {
     }
   }, [activeProfileId]);
   const prefetchedLesson = useRef(null);
-  const themePlayer = useAudioPlayer(require("./assets/prince_of_persia.mp3"));
+  const themePlayer = useAudioPlayer(require("./assets/theme.mp3"));
   // Music starts off; the header button toggles it. The ref lets resumeTheme honor the choice.
   const [musicOn, setMusicOn] = useState(false);
   const musicOnRef = useRef(false);

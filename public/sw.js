@@ -1,4 +1,4 @@
-// Silk Road Duo service worker.
+// Silk Road Tongues service worker.
 // Network-first for navigation (HTML) so users always get fresh code;
 // offline fallback to cached index.html for flaky connections.
 // Uses self.registration.scope so this works at any base URL (local dev,
