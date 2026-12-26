@@ -256,7 +256,7 @@ test("scholarly letters from AI lessons still convert", () => {
 });
 
 test("letters the AI uses in packs are still speakable", () => {
-  for (const [lang, word] of [["sogdian", "mēḍ"], ["sogdian", "mōɣ"], ["sogdian", "lǝn"], ["aramaic", "milħa’"], ["aramaic", "'ăkha"], ["aramaic", "'ăḇa"]]) {
+  for (const [lang, word] of [["sogdian", "mēḍ"], ["sogdian", "mōɣ"], ["sogdian", "lǝn"], ["aramaic", "milħa’"], ["aramaic", "'ăkha"], ["aramaic", "'ăḇa"], ["aramaic", "shaʕta’"]]) {
     assert.ok(convert(lang, word), `${lang} ${word}`);
   }
 });
