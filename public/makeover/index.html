@@ -64,7 +64,12 @@ main{padding:20px;flex:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .station,.topic,.ans{background:var(--sand);border:2px solid var(--teal);border-radius:3px;box-shadow:4px 4px 0 var(--teal)}
 .ans:active,.station:active,.topic:active:enabled{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--teal)}
-.topic:disabled{box-shadow:none}
+.topic:disabled{box-shadow:none;opacity:1;border-style:dashed;background:transparent;color:var(--muted)}
+.topic:disabled svg{opacity:.55}
+.topic small{display:block;font-size:14px}
+.bar button{min-height:44px}
+main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.again{display:block;width:100%;margin-top:12px;min-height:50px;border:2px solid var(--amber);border-radius:30px;color:#fff;font-weight:800}
 .tiled{position:relative;background:var(--night);isolation:isolate}
 .tiled:before{content:"";position:absolute;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23F2A33C' stroke-opacity='.3'%3E%3Cpath d='M14 14h28v28H14zM28 8l20 20-20 20L8 28zM0 28h8M48 28h8M28 0v8M28 48v8'/%3E%3C/svg%3E");-webkit-mask-image:linear-gradient(#000,transparent 75%);mask-image:linear-gradient(#000,transparent 75%)}
 .route:before{display:none}
@@ -155,12 +160,14 @@ function topics() {
   const [, name, native, desc] = info();
   show(`<header class="tiled hero"><div class="bar"><button id="back">‹ The road</button></div>
     <span class="native" dir="auto">${native}</span><h1>${name}</h1><p>${desc}</p></header>
-  <main><div class="grid">${TOPICS.map(([id, icon, label]) => `<button class="topic" data-id="${id}" ${LESSON_PACKS[lang]?.[id] ? "" : "disabled"}><svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg><b>${label}</b></button>`).join("")}</div></main>`);
+  <main><div class="grid">${TOPICS.map(([id, icon, label]) => `<button class="topic" data-id="${id}" ${LESSON_PACKS[lang]?.[id] ? "" : "disabled"}><svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg><b>${label}</b>${LESSON_PACKS[lang]?.[id] ? "" : "<small>Not in this preview</small>"}</button>`).join("")}</div></main>`);
   on("#back", home);
   on(".topic", (el) => start(el.dataset.id));
 }
 
+let current;
 function start(topic) {
+  current = topic;
   const rows = LESSON_PACKS[lang][topic].pool.map((r) => r.length === 3 ? { word: r[0], native: r[1], en: r[2] } : { word: r[0], en: r[1] });
   lesson = shuffle(rows).slice(0, 6).map((q) => ({ ...q, options: shuffle([q.en, ...shuffle(rows.filter((r) => r.en !== q.en)).slice(0, 3).map((r) => r.en)]) }));
   step = 0; score = 0; question();
@@ -193,6 +200,7 @@ function answer(el, q) {
   if (!ok) el.classList.add("wrong");
   const stamp = (b, mark) => b.insertAdjacentHTML("beforeend", `<span class="stamp" aria-hidden="true">${mark}</span>`);
   stamp(el, ok ? "✓" : "✕");
+  app.querySelector(".progress i").style.width = `${((step + 1) / lesson.length) * 100}%`;
   app.querySelector("main").insertAdjacentHTML("beforeend", `<div class="verdict ${ok ? "" : "wrong"}"><h2>${ok ? "Correct" : `It means “${q.en}”`}</h2><button class="go">Continue</button></div>`);
   app.querySelector(".verdict").scrollIntoView({ block: "nearest" });
   on(".go", () => { step++; step < lesson.length ? question() : result(); });
@@ -200,8 +208,9 @@ function answer(el, q) {
 
 function result() {
   show(`<header class="tiled result" style="flex:1"><h1>Lesson complete</h1><strong>${score}/${lesson.length}</strong>
-    <p>words right in ${info()[1]}</p><p style="margin:34px 0 0"><button class="go" id="again">Choose another topic</button></p></header>`);
+    <p>words right in ${info()[1]}</p><p style="margin:34px 0 0"><button class="go" id="retry">Try this topic again</button><button class="again" id="again">Choose another topic</button></p></header>`);
   on("#again", topics);
+  on("#retry", () => start(current));
 }
 
 home();
