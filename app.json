@@ -35,7 +35,7 @@
       "favicon": "./assets/icon.png",
       "name": "Silk Road Tongues",
       "shortName": "SilkRoad",
-      "themeColor": "#8B4513",
+      "themeColor": "#0F5964",
       "backgroundColor": "#F5ECD7",
       "display": "standalone",
       "orientation": "portrait"

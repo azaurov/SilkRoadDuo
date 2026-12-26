@@ -66,37 +66,37 @@ const TIME_OPTIONS = [
 const LANGS = [
   {
     id: "bukharian", name: "Bukharian", native: "Бухорӣ", emoji: "🕌",
-    color: "#1CB0F6", shadow: "#1899D6", pale: "#EBF8FF",
+    color: "#2E8B8F", shadow: "#236C70", pale: "#E4F2F2",
     desc: "Judeo-Tajik · Silk Road Jews of Central Asia",
   },
   {
     id: "farsi", name: "Farsi", native: "فارسی", emoji: "🦁",
-    color: "#58CC02", shadow: "#46A302", pale: "#F0FDE8",
+    color: "#E08A1E", shadow: "#B86D0F", pale: "#FFF3E0",
     desc: "Persian · Language of Hafez & Rumi",
   },
   {
     id: "sogdian", name: "Sogdian", native: "Sogdī", emoji: "🐪",
-    color: "#CE82FF", shadow: "#9C4FD1", pale: "#F7EEFF",
+    color: "#8E2C3A", shadow: "#6C1F2B", pale: "#F8E8EA",
     desc: "Ancient · Voice of the Silk Road",
   },
   {
     id: "arabic", name: "Arabic", native: "العربية", emoji: "🌙",
-    color: "#FF9600", shadow: "#E08500", pale: "#FFF8ED",
+    color: "#0F5964", shadow: "#0A3F47", pale: "#E1EEF0",
     desc: "Classical · Language of trade & scholarship",
   },
   {
     id: "uzbek", name: "Uzbek", native: "O'zbek", emoji: "🌟",
-    color: "#FF4B4B", shadow: "#CC1111", pale: "#FFF0F0",
+    color: "#C2471F", shadow: "#963514", pale: "#FBEAE3",
     desc: "Turkic · Heart of the ancient Silk Road",
   },
   {
     id: "hebrew", name: "Hebrew", native: "עברית", emoji: "✡️",
-    color: "#4C97FF", shadow: "#3C7FCC", pale: "#EFF5FF",
+    color: "#2F5F8A", shadow: "#23486A", pale: "#E6EEF6",
     desc: "Semitic · Sacred language of Torah & Jewish tradition",
   },
   {
     id: "aramaic", name: "Aramaic", native: "ܐܪܡܝܐ", emoji: "🏺",
-    color: "#26C6DA", shadow: "#00ACC1", pale: "#E0F7FA",
+    color: "#B98A24", shadow: "#946C17", pale: "#FBF3DD",
     desc: "Ancient · Lingua franca of the Near East",
   },
   {
@@ -106,7 +106,7 @@ const LANGS = [
   },
   {
     id: "armenian", name: "Armenian", native: "Հայերեն", emoji: "⛰️",
-    color: "#D81B60", shadow: "#AD1457", pale: "#FCE4EC",
+    color: "#A8261B", shadow: "#7F1B13", pale: "#FBE6E4",
     desc: "Eastern Armenian · Language of Ararat & ancient manuscripts",
   },
 ];
@@ -278,7 +278,7 @@ function ProgressBar({ current, total, color }) {
   }, [current]);
   const width = anim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
   return (
-    <View style={{ flex: 1, height: 14, backgroundColor: "#E5E5E5", borderRadius: 7, overflow: "hidden" }}>
+    <View style={{ flex: 1, height: 14, backgroundColor: "#E8DFD2", borderRadius: 7, overflow: "hidden" }}>
       <Animated.View style={{ height: "100%", width, backgroundColor: color, borderRadius: 7 }} />
     </View>
   );
@@ -342,16 +342,16 @@ function ExerciseMCQ({ ex, lang, onAnswer, disabled, availableTtsLocales }) {
   };
 
   const optStyle = (opt) => {
-    if (!selected) return [styles.optionBtn, { borderColor: "#E5E5E5" }];
+    if (!selected) return [styles.optionBtn, { borderColor: "#E8DFD2" }];
     if (opt === ex.correct) return [styles.optionBtn, styles.optionCorrect];
     if (opt === selected) return [styles.optionBtn, styles.optionWrong];
-    return [styles.optionBtn, { borderColor: "#E5E5E5", opacity: 0.4 }];
+    return [styles.optionBtn, { borderColor: "#E8DFD2", opacity: 0.4 }];
   };
   const optTextStyle = (opt) => {
     if (!selected) return styles.optionText;
-    if (opt === ex.correct) return [styles.optionText, { color: "#2A7C00" }];
+    if (opt === ex.correct) return [styles.optionText, { color: "#0B4A4E" }];
     if (opt === selected) return [styles.optionText, { color: "#8B0000" }];
-    return [styles.optionText, { color: "#AFAFAF" }];
+    return [styles.optionText, { color: "#A89C8C" }];
   };
 
   return (
@@ -391,16 +391,16 @@ function ExerciseFillBlank({ ex, lang, onAnswer, disabled }) {
   };
 
   const optStyle = (opt) => {
-    if (!selected) return [styles.optionBtn, { borderColor: "#E5E5E5" }];
+    if (!selected) return [styles.optionBtn, { borderColor: "#E8DFD2" }];
     if (opt === ex.correct_target) return [styles.optionBtn, styles.optionCorrect];
     if (opt === selected) return [styles.optionBtn, styles.optionWrong];
-    return [styles.optionBtn, { borderColor: "#E5E5E5", opacity: 0.4 }];
+    return [styles.optionBtn, { borderColor: "#E8DFD2", opacity: 0.4 }];
   };
   const optTextStyle = (opt) => {
     if (!selected) return styles.optionText;
-    if (opt === ex.correct_target) return [styles.optionText, { color: "#2A7C00" }];
+    if (opt === ex.correct_target) return [styles.optionText, { color: "#0B4A4E" }];
     if (opt === selected) return [styles.optionText, { color: "#8B0000" }];
-    return [styles.optionText, { color: "#AFAFAF" }];
+    return [styles.optionText, { color: "#A89C8C" }];
   };
 
   return (
@@ -408,7 +408,7 @@ function ExerciseFillBlank({ ex, lang, onAnswer, disabled }) {
       <View style={[styles.promptCard, { backgroundColor: lang.pale, borderColor: lang.color + "44" }]}>
         <Text style={styles.fillText}>
           {parts[0]}
-          <Text style={[styles.fillBlank, runeFont(lang), { color: selected ? lang.color : "#AFAFAF", borderBottomColor: selected ? lang.color : "#AFAFAF" }]}>
+          <Text style={[styles.fillBlank, runeFont(lang), { color: selected ? lang.color : "#A89C8C", borderBottomColor: selected ? lang.color : "#A89C8C" }]}>
             {selected ? ` ${showTarget(lang, selected)} ` : "  ___  "}
           </Text>
           {parts[1]}
@@ -467,7 +467,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
             return (
               <TouchableOpacity key={i} style={tileStyle(active, isMatched, isWrong)}
                 onPress={() => !isMatched && setSelLeft(p)} activeOpacity={0.7}>
-                <Text style={[styles.matchText, isMatched && { color: "#AFAFAF", textDecorationLine: "line-through" }, active && { color: lang.color }, runeFont(lang)]}>
+                <Text style={[styles.matchText, isMatched && { color: "#A89C8C", textDecorationLine: "line-through" }, active && { color: lang.color }, runeFont(lang)]}>
                   {showTarget(lang, p.target)}
                 </Text>
               </TouchableOpacity>
@@ -482,7 +482,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
             return (
               <TouchableOpacity key={i} style={tileStyle(active, isMatched, isWrong)}
                 onPress={() => !isMatched && setSelRight(p)} activeOpacity={0.7}>
-                <Text style={[styles.matchText, isMatched && { color: "#AFAFAF", textDecorationLine: "line-through" }, active && { color: lang.color }]}>
+                <Text style={[styles.matchText, isMatched && { color: "#A89C8C", textDecorationLine: "line-through" }, active && { color: lang.color }]}>
                   {p.english}
                 </Text>
               </TouchableOpacity>
@@ -494,7 +494,7 @@ function ExerciseMatch({ ex, lang, onComplete }) {
         {ex.pairs.map((_, i) => (
           <View key={i} style={{
             width: 10, height: 10, borderRadius: 5,
-            backgroundColor: i < matched.length ? lang.color : "#E5E5E5",
+            backgroundColor: i < matched.length ? lang.color : "#E8DFD2",
           }} />
         ))}
       </View>
@@ -582,11 +582,11 @@ function FeedbackBar({ correct, funFact, onContinue, lang, correctAnswer }) {
   }, []);
 
   return (
-    <Animated.View style={[styles.feedbackBar, { backgroundColor: correct ? "#D7FFB8" : "#FFD0D0", borderTopColor: correct ? "#58CC02" : "#FF4B4B", paddingBottom: Math.max(insets.bottom + 12, 24), transform: [{ translateY: slideAnim }] }]}>
+    <Animated.View style={[styles.feedbackBar, { backgroundColor: correct ? "#CDEBE8" : "#F6D3C8", borderTopColor: correct ? "#16777C" : "#C2371F", paddingBottom: Math.max(insets.bottom + 12, 24), transform: [{ translateY: slideAnim }] }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
         <Text style={{ fontSize: 28 }}>{correct ? "🎉" : "💡"}</Text>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.feedbackTitle, { color: correct ? "#2A7C00" : "#8B0000" }]}>
+          <Text style={[styles.feedbackTitle, { color: correct ? "#0B4A4E" : "#8B0000" }]}>
             {correct ? "Excellent!" : "Correct answer:"}
           </Text>
           {!correct && correctAnswer && (
@@ -598,7 +598,7 @@ function FeedbackBar({ correct, funFact, onContinue, lang, correctAnswer }) {
         <Text style={styles.funFact}>✦ {funFact}</Text>
       )}
       <TouchableOpacity
-        style={[styles.continueBtn, { backgroundColor: correct ? "#58CC02" : "#FF4B4B", borderBottomColor: correct ? "#46A302" : "#CC1111" }]}
+        style={[styles.continueBtn, { backgroundColor: correct ? "#16777C" : "#C2371F", borderBottomColor: correct ? "#0F5A5E" : "#93250F" }]}
         onPress={onContinue} activeOpacity={0.85}>
         <Text style={styles.continueBtnText}>CONTINUE</Text>
       </TouchableOpacity>
@@ -626,9 +626,9 @@ function ResultScreen({ lang, correct, total, xpEarned, onHome, onRetry, newAchi
 
       <View style={styles.statsRow}>
         {[
-          { icon: "⚡", label: "Total XP", value: `+${xpEarned}`, color: "#FFD700" },
+          { icon: "⚡", label: "Total XP", value: `+${xpEarned}`, color: "#F7A233" },
           { icon: "🎯", label: "Accuracy", value: `${pct}%`, color: lang.color },
-          { icon: "✅", label: "Correct", value: `${correct}/${total}`, color: "#58CC02" },
+          { icon: "✅", label: "Correct", value: `${correct}/${total}`, color: "#16777C" },
         ].map((s, i) => (
           <View key={i} style={styles.statCard}>
             <Text style={{ fontSize: 22 }}>{s.icon}</Text>
@@ -732,14 +732,14 @@ function TopicScreen({ lang, onSelect, onBack }) {
                 <Text style={styles.topicCardDesc}>{locked ? "Full version" : topic.desc}</Text>
               </View>
               {IS_DEMO && !locked ? (
-                <Text style={{ fontSize: 11, fontWeight: "800", color: "#46A302", backgroundColor: "#E8F9D8", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>FREE</Text>
+                <Text style={{ fontSize: 11, fontWeight: "800", color: "#0F5A5E", backgroundColor: "#E6F4F2", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>FREE</Text>
               ) : (
-                <Text style={[styles.langArrowText, { color: locked ? "#AFAFAF" : lang.color }]}>{locked ? "🔒" : "→"}</Text>
+                <Text style={[styles.langArrowText, { color: locked ? "#A89C8C" : lang.color }]}>{locked ? "🔒" : "→"}</Text>
               )}
             </TouchableOpacity>
           );
         })}
-        <Text style={{ fontSize: 11, color: "#AFAFAF", textAlign: "center" }}>Some vocabulary is from Wiktionary (CC BY-SA 4.0).</Text>
+        <Text style={{ fontSize: 11, color: "#A89C8C", textAlign: "center" }}>Some vocabulary is from Wiktionary (CC BY-SA 4.0).</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -920,7 +920,7 @@ function AlphabetListScreen({ lang, onBack, onSelectLetter }) {
           ))}
         </View>
         {letters.length === 0 && (
-          <Text style={{ textAlign: "center", color: "#AFAFAF", marginTop: 40 }}>
+          <Text style={{ textAlign: "center", color: "#A89C8C", marginTop: 40 }}>
             No alphabet data yet for {lang.name}.
           </Text>
         )}
@@ -1326,7 +1326,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
 
   const traced = paths.length > 0;
   const isError = guided && !!statusMsg;
-  const guideColor = complete ? "#58CC02" : isError ? "#FF4B4B" : "#B0B0B0";
+  const guideColor = complete ? "#16777C" : isError ? "#C2371F" : "#B0B0B0";
   const helperPt = guided && !complete && !activelyDrawing && activeMeta && !activeMeta.isDot
     ? pointAtFraction(activeMeta.pts, activeMeta.cum, activeMeta.total, helperAt)
     : null;
@@ -1335,9 +1335,9 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
   const renderUserMark = (d, key) => {
     if (d.startsWith("DOT:")) {
       const [dx, dy] = d.slice(4).split(",").map(Number);
-      return <Path key={key} d={`M ${dx - 8},${dy} a 8,8 0 1,0 16,0 a 8,8 0 1,0 -16,0`} fill={complete ? "#58CC02" : color} />;
+      return <Path key={key} d={`M ${dx - 8},${dy} a 8,8 0 1,0 16,0 a 8,8 0 1,0 -16,0`} fill={complete ? "#16777C" : color} />;
     }
-    return <Path key={key} d={d} stroke={complete ? "#58CC02" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+    return <Path key={key} d={d} stroke={complete ? "#16777C" : color} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
   };
 
   return (
@@ -1348,8 +1348,8 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
         style={[
           styles.tracingBox,
           { width: size, height: size },
-          isError && { borderColor: "#FF4B4B", backgroundColor: "#FFF5F5" },
-          complete && { borderColor: "#58CC02", backgroundColor: "#F5FDEC" },
+          isError && { borderColor: "#C2371F", backgroundColor: "#FBEAE5" },
+          complete && { borderColor: "#16777C", backgroundColor: "#E6F4F2" },
           Platform.OS === "web" && { touchAction: "none", userSelect: "none", cursor: "crosshair" },
         ]}
         {...panResponder.panHandlers}
@@ -1379,14 +1379,14 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
           {guided && strokeMetas.map((meta, idx) => {
             const isActive = !complete && idx === activeIdx;
             const isDone = complete || idx < activeIdx;
-            const sc = isDone ? "#58CC02" : isActive ? guideColor : "#D4D4D4";
+            const sc = isDone ? "#16777C" : isActive ? guideColor : "#D4D4D4";
             if (meta.isDot) {
               const d = meta.pts[0];
               return (
                 <Path
                   key={`g-${idx}`}
                   d={`M ${d.x - 10},${d.y} a 10,10 0 1,0 20,0 a 10,10 0 1,0 -20,0`}
-                  fill={isDone ? "#58CC02" : isActive ? "#58CC0255" : "#E5E5E5"}
+                  fill={isDone ? "#16777C" : isActive ? "#16777C55" : "#E8DFD2"}
                   stroke={sc}
                   strokeWidth={isActive ? 2.5 : 1.5}
                 />
@@ -1406,7 +1406,7 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
                 {isActive && (
                   <>
                     {/* start marker */}
-                    <Path d={`M ${meta.pts[0].x - 7},${meta.pts[0].y} a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0`} fill="#58CC02" />
+                    <Path d={`M ${meta.pts[0].x - 7},${meta.pts[0].y} a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0`} fill="#16777C" />
                     {/* direction arrows along the active stroke */}
                     <ArrowHead pts={meta.pts} cum={meta.cum} total={meta.total} at={0.32} color={sc} />
                     <ArrowHead pts={meta.pts} cum={meta.cum} total={meta.total} at={0.68} color={sc} />
@@ -1439,12 +1439,12 @@ function TracingCanvas({ letter, fontFamily, color, size = 240, strokePath, stro
           <Text style={styles.btnSecondaryText}>Clear</Text>
         </TouchableOpacity>
         {guided && (
-          <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#46A302" : isError ? "#CC1111" : "#6B7280" }}>
+          <Text style={{ fontSize: 13, fontWeight: "800", color: complete ? "#0F5A5E" : isError ? "#93250F" : "#6B7280" }}>
             {complete ? "100% ✓" : isError ? "Try again" : multi ? `Step ${activeIdx + 1}/${strokeMetas.length} · ${pct}%` : `${pct}%`}
           </Text>
         )}
       </View>
-      <Text style={[styles.tracingHint, isError && { color: "#CC1111", fontWeight: "700" }]}>
+      <Text style={[styles.tracingHint, isError && { color: "#93250F", fontWeight: "700" }]}>
         {guided
           ? (complete
               ? "Great — you traced the whole letter! Clear to try again."
@@ -1569,7 +1569,7 @@ function AchievementsScreen({ stats, onBack }) {
       <StatusBar barStyle="dark-content" />
       <View style={styles.achieveHeader}>
         <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text style={[styles.backBtnText, { color: "#3C3C3C" }]}>←</Text>
+          <Text style={[styles.backBtnText, { color: "#33302C" }]}>←</Text>
         </TouchableOpacity>
         <Text style={styles.achieveHeaderTitle}>🏅 Achievements</Text>
         <Text style={styles.achieveHeaderCount}>{unlocked.length}/{ACHIEVEMENTS.length}</Text>
@@ -1586,7 +1586,7 @@ function AchievementsScreen({ stats, onBack }) {
                     <Text style={styles.achieveCardName}>{a.name}</Text>
                     <Text style={styles.achieveCardDesc}>{a.desc}</Text>
                   </View>
-                  <Text style={{ color: "#58CC02", fontSize: 18 }}>✓</Text>
+                  <Text style={{ color: "#16777C", fontSize: 18 }}>✓</Text>
                 </View>
               ))}
             </View>
@@ -1600,10 +1600,10 @@ function AchievementsScreen({ stats, onBack }) {
                 <View key={a.id} style={[styles.achieveCard, styles.achieveCardLocked]}>
                   <Text style={{ fontSize: 28, opacity: 0.3 }}>{a.emoji}</Text>
                   <View style={{ flex: 1, marginLeft: 14 }}>
-                    <Text style={[styles.achieveCardName, { color: "#AFAFAF" }]}>{a.name}</Text>
+                    <Text style={[styles.achieveCardName, { color: "#A89C8C" }]}>{a.name}</Text>
                     <Text style={styles.achieveCardDesc}>{a.desc}</Text>
                   </View>
-                  <Text style={{ color: "#AFAFAF", fontSize: 18 }}>🔒</Text>
+                  <Text style={{ color: "#A89C8C", fontSize: 18 }}>🔒</Text>
                 </View>
               ))}
             </View>
@@ -1684,7 +1684,7 @@ function LessonScreen({ lang, topicId, exercises, onComplete, onQuit, availableT
       </View>
 
       <View style={{ alignItems: "flex-end", paddingHorizontal: 20, marginBottom: 8 }}>
-        <Text style={{ fontSize: 13, fontWeight: "800", color: "#FFD700" }}>⚡ {xp} XP</Text>
+        <Text style={{ fontSize: 13, fontWeight: "800", color: "#F7A233" }}>⚡ {xp} XP</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: feedback ? 200 : 24 }}>
@@ -1793,7 +1793,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
         type: "join", role: roleArg,
         name: profile?.name || "Player",
         avatar: profile?.avatar || "🙂",
-        color: profile?.color || "#58CC02",
+        color: profile?.color || "#16777C",
       }));
     };
     ws.onmessage = (ev) => {
@@ -1926,7 +1926,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
         <StatusBar barStyle="dark-content" />
-        <View style={[styles.topicHeader, { backgroundColor: "#FF4B4B" }]}>
+        <View style={[styles.topicHeader, { backgroundColor: "#C2371F" }]}>
           <TouchableOpacity onPress={onExit} style={styles.backBtn}>
             <Text style={styles.backBtnText}>←</Text>
           </TouchableOpacity>
@@ -1938,7 +1938,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
         </View>
         <View style={{ padding: 20, gap: 14 }}>
           {connError && <Text style={styles.errorText}>{connError}</Text>}
-          <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: "#FF4B4B", borderBottomColor: "#CC1111" }]}
+          <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: "#C2371F", borderBottomColor: "#93250F" }]}
             onPress={() => { setConnError(null); setStep("create"); }} activeOpacity={0.85}>
             <Text style={styles.primaryBtnText}>Create Battle</Text>
           </TouchableOpacity>
@@ -1956,7 +1956,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
         <StatusBar barStyle="dark-content" />
-        <View style={[styles.topicHeader, { backgroundColor: "#FF4B4B" }]}>
+        <View style={[styles.topicHeader, { backgroundColor: "#C2371F" }]}>
           <TouchableOpacity onPress={() => setStep("menu")} style={styles.backBtn}>
             <Text style={styles.backBtnText}>←</Text>
           </TouchableOpacity>
@@ -1984,13 +1984,13 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
           <View>
             <Text style={styles.sectionLabel}>TOPIC</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-              <TouchableOpacity style={[styles.choiceChip, selTopic === null && { backgroundColor: "#3C3C3C", borderColor: "#3C3C3C" }]}
+              <TouchableOpacity style={[styles.choiceChip, selTopic === null && { backgroundColor: "#33302C", borderColor: "#33302C" }]}
                 onPress={() => setSelTopic(null)} activeOpacity={0.8}>
                 <Text style={[styles.choiceChipText, selTopic === null && { color: "#fff" }]}>🎲 Random</Text>
               </TouchableOpacity>
               {TOPICS.map((topic) => (
                 <TouchableOpacity key={topic.id}
-                  style={[styles.choiceChip, selTopic === topic.id && { backgroundColor: "#3C3C3C", borderColor: "#3C3C3C" }]}
+                  style={[styles.choiceChip, selTopic === topic.id && { backgroundColor: "#33302C", borderColor: "#33302C" }]}
                   onPress={() => setSelTopic(topic.id)} activeOpacity={0.8}>
                   <Text style={[styles.choiceChipText, selTopic === topic.id && { color: "#fff" }]}>{topic.emoji} {topic.name}</Text>
                 </TouchableOpacity>
@@ -2012,12 +2012,12 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
               {modeType === "points" ? POINTS_TARGETS.map((t) => (
-                <TouchableOpacity key={t} style={[styles.choiceChip, pointsTarget === t && { backgroundColor: "#FF4B4B", borderColor: "#FF4B4B" }]}
+                <TouchableOpacity key={t} style={[styles.choiceChip, pointsTarget === t && { backgroundColor: "#C2371F", borderColor: "#C2371F" }]}
                   onPress={() => setPointsTarget(t)} activeOpacity={0.8}>
                   <Text style={[styles.choiceChipText, pointsTarget === t && { color: "#fff" }]}>{t} pts</Text>
                 </TouchableOpacity>
               )) : TIME_OPTIONS.map((t) => (
-                <TouchableOpacity key={t.sec} style={[styles.choiceChip, durationSec === t.sec && { backgroundColor: "#FF4B4B", borderColor: "#FF4B4B" }]}
+                <TouchableOpacity key={t.sec} style={[styles.choiceChip, durationSec === t.sec && { backgroundColor: "#C2371F", borderColor: "#C2371F" }]}
                   onPress={() => setDurationSec(t.sec)} activeOpacity={0.8}>
                   <Text style={[styles.choiceChipText, durationSec === t.sec && { color: "#fff" }]}>{t.label}</Text>
                 </TouchableOpacity>
@@ -2026,7 +2026,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: "#FF4B4B", borderBottomColor: "#CC1111" }, (!selLang || busy) && { opacity: 0.5 }]}
+            style={[styles.primaryBtn, { backgroundColor: "#C2371F", borderBottomColor: "#93250F" }, (!selLang || busy) && { opacity: 0.5 }]}
             onPress={handleCreateRoom} disabled={!selLang || busy} activeOpacity={0.85}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Create Room</Text>}
           </TouchableOpacity>
@@ -2040,7 +2040,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
         <StatusBar barStyle="dark-content" />
-        <View style={[styles.topicHeader, { backgroundColor: "#FF4B4B" }]}>
+        <View style={[styles.topicHeader, { backgroundColor: "#C2371F" }]}>
           <TouchableOpacity onPress={() => setStep("menu")} style={styles.backBtn}>
             <Text style={styles.backBtnText}>←</Text>
           </TouchableOpacity>
@@ -2063,7 +2063,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
             style={styles.codeInput}
           />
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: "#FF4B4B", borderBottomColor: "#CC1111" }, busy && { opacity: 0.5 }]}
+            style={[styles.primaryBtn, { backgroundColor: "#C2371F", borderBottomColor: "#93250F" }, busy && { opacity: 0.5 }]}
             onPress={handleJoinRoom} disabled={busy} activeOpacity={0.85}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Join</Text>}
           </TouchableOpacity>
@@ -2092,26 +2092,26 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
               return (
                 <View key={r} style={{ alignItems: "center", opacity: p?.connected ? 1 : 0.35 }}>
                   <Text style={{ fontSize: 36 }}>{p?.connected ? (p.avatar || "🙂") : "❔"}</Text>
-                  <Text style={{ fontWeight: "800", color: "#3C3C3C", marginTop: 4 }}>{p?.connected ? p.name : "Waiting…"}</Text>
+                  <Text style={{ fontWeight: "800", color: "#33302C", marginTop: 4 }}>{p?.connected ? p.name : "Waiting…"}</Text>
                 </View>
               );
             })}
           </View>
           {room && (
-            <Text style={{ color: "#AFAFAF", fontWeight: "700" }}>
+            <Text style={{ color: "#A89C8C", fontWeight: "700" }}>
               {room.mode.type === "points" ? `First to ${room.mode.target} points` : `${Math.round(room.mode.durationSec / 60)} min · highest score wins`}
             </Text>
           )}
           {role === "host" ? (
             <TouchableOpacity
-              style={[styles.primaryBtn, { backgroundColor: "#58CC02", borderBottomColor: "#46A302", width: "100%" }, (!bothConnected || busy) && { opacity: 0.5 }]}
+              style={[styles.primaryBtn, { backgroundColor: "#16777C", borderBottomColor: "#0F5A5E", width: "100%" }, (!bothConnected || busy) && { opacity: 0.5 }]}
               onPress={handleStartBattle} disabled={!bothConnected || busy} activeOpacity={0.85}>
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>{bothConnected ? "Start Battle" : "Waiting for opponent…"}</Text>}
             </TouchableOpacity>
           ) : (
-            <Text style={{ color: "#AFAFAF", fontWeight: "700" }}>Waiting for the host to start…</Text>
+            <Text style={{ color: "#A89C8C", fontWeight: "700" }}>Waiting for the host to start…</Text>
           )}
-          <TouchableOpacity onPress={handleExit}><Text style={{ color: "#AFAFAF", fontWeight: "700" }}>Cancel</Text></TouchableOpacity>
+          <TouchableOpacity onPress={handleExit}><Text style={{ color: "#A89C8C", fontWeight: "700" }}>Cancel</Text></TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -2133,18 +2133,18 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
             <Text style={styles.quitBtnText}>✕</Text>
           </TouchableOpacity>
           <View style={{ flex: 1, gap: 4 }}>
-            <ProgressBar current={myScore} total={sharedMax} color={selLang?.color || "#58CC02"} />
-            <ProgressBar current={opp?.score || 0} total={sharedMax} color="#AFAFAF" />
+            <ProgressBar current={myScore} total={sharedMax} color={selLang?.color || "#16777C"} />
+            <ProgressBar current={opp?.score || 0} total={sharedMax} color="#A89C8C" />
           </View>
           {remainingSec !== null && (
-            <Text style={{ fontSize: 15, fontWeight: "900", color: remainingSec <= 10 ? "#FF4B4B" : "#3C3C3C" }}>
+            <Text style={{ fontSize: 15, fontWeight: "900", color: remainingSec <= 10 ? "#C2371F" : "#33302C" }}>
               {Math.floor(remainingSec / 60)}:{String(remainingSec % 60).padStart(2, "0")}
             </Text>
           )}
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 20, marginBottom: 8 }}>
-          <Text style={{ fontSize: 13, fontWeight: "800", color: selLang?.color || "#58CC02" }}>You: ⚡ {myScore}{isPoints ? ` / ${room.mode.target}` : ""}</Text>
-          <Text style={{ fontSize: 13, fontWeight: "800", color: "#AFAFAF" }}>{opp?.name || "Opponent"}: ⚡ {opp?.score || 0}</Text>
+          <Text style={{ fontSize: 13, fontWeight: "800", color: selLang?.color || "#16777C" }}>You: ⚡ {myScore}{isPoints ? ` / ${room.mode.target}` : ""}</Text>
+          <Text style={{ fontSize: 13, fontWeight: "800", color: "#A89C8C" }}>{opp?.name || "Opponent"}: ⚡ {opp?.score || 0}</Text>
         </View>
 
         {ex ? (
@@ -2160,7 +2160,7 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
         ) : (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
             <Text style={{ fontSize: 40 }}>⏳</Text>
-            <Text style={{ marginTop: 12, fontWeight: "800", color: "#3C3C3C", textAlign: "center" }}>
+            <Text style={{ marginTop: 12, fontWeight: "800", color: "#33302C", textAlign: "center" }}>
               You've answered every exercise — waiting for the match to end…
             </Text>
           </View>
@@ -2186,17 +2186,17 @@ function BattleScreen({ profile, stopTheme, resumeTheme, availableTtsLocales, on
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
           <Text style={{ fontSize: 22 }}>{profile?.avatar || "🙂"}</Text>
-          <Text style={[styles.statValue, { color: selLang?.color || "#58CC02" }]}>{my?.score ?? myScore}</Text>
+          <Text style={[styles.statValue, { color: selLang?.color || "#16777C" }]}>{my?.score ?? myScore}</Text>
           <Text style={styles.statLabel}>You</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={{ fontSize: 22 }}>{opp?.avatar || "🙂"}</Text>
-          <Text style={[styles.statValue, { color: "#AFAFAF" }]}>{opp?.score ?? 0}</Text>
+          <Text style={[styles.statValue, { color: "#A89C8C" }]}>{opp?.score ?? 0}</Text>
           <Text style={styles.statLabel}>{opp?.name || "Opponent"}</Text>
         </View>
       </View>
       <View style={{ gap: 12, width: "100%" }}>
-        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: "#FF4B4B", borderBottomColor: "#CC1111" }]} onPress={resetToMenu} activeOpacity={0.85}>
+        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: "#C2371F", borderBottomColor: "#93250F" }]} onPress={resetToMenu} activeOpacity={0.85}>
           <Text style={styles.primaryBtnText}>Battle Again</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.secondaryBtn} onPress={handleExit} activeOpacity={0.85}>
@@ -2214,7 +2214,7 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <StatusBar barStyle="light-content" backgroundColor="#58CC02" />
+      <StatusBar barStyle="light-content" backgroundColor="#16777C" />
       <ScrollView>
         {/* Header */}
         <View style={styles.homeHeader}>
@@ -2314,7 +2314,7 @@ function HomeScreen({ musicOn, onToggleMusic, onSelect, onAlphabet, stats, onAch
                 </View>
                 <Text style={styles.langDesc}>{lang.desc}</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-                  <View style={{ flex: 1, height: 5, backgroundColor: "#E5E5E5", borderRadius: 3, overflow: "hidden" }}>
+                  <View style={{ flex: 1, height: 5, backgroundColor: "#E8DFD2", borderRadius: 3, overflow: "hidden" }}>
                     <View style={{
                       height: "100%", backgroundColor: lang.color,
                       width: `${Math.min(100, (stats[lang.id + "_xp"] || 0) / 2)}%`,
@@ -2731,45 +2731,45 @@ const styles = StyleSheet.create({
   lessonScreen: { flex: 1, backgroundColor: "#fff" },
   topBar: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, paddingTop: 8 },
   quitBtn: { padding: 8 },
-  quitBtnText: { fontSize: 18, color: "#AFAFAF", fontWeight: "800" },
-  exerciseLabel: { fontSize: 20, fontWeight: "800", color: "#3C3C3C", paddingHorizontal: 20, marginBottom: 20 },
+  quitBtnText: { fontSize: 18, color: "#A89C8C", fontWeight: "800" },
+  exerciseLabel: { fontSize: 20, fontWeight: "800", color: "#33302C", paddingHorizontal: 20, marginBottom: 20 },
 
   exerciseContainer: { paddingHorizontal: 20, gap: 16 },
   promptCard: { borderRadius: 20, padding: 28, alignItems: "center", borderWidth: 2 },
-  promptWord: { fontWeight: "900", color: "#3C3C3C", textAlign: "center" },
-  promptRomanized: { fontSize: 15, color: "#AFAFAF", marginTop: 6, fontStyle: "italic" },
+  promptWord: { fontWeight: "900", color: "#33302C", textAlign: "center" },
+  promptRomanized: { fontSize: 15, color: "#A89C8C", marginTop: 6, fontStyle: "italic" },
 
-  optionBtn: { padding: 16, borderRadius: 16, borderWidth: 2, borderColor: "#E5E5E5", backgroundColor: "#fff" },
-  optionCorrect: { borderColor: "#58CC02", backgroundColor: "#D7FFB8" },
-  optionWrong: { borderColor: "#FF4B4B", backgroundColor: "#FFD0D0" },
-  optionText: { fontSize: 16, fontWeight: "700", color: "#3C3C3C" },
+  optionBtn: { padding: 16, borderRadius: 16, borderWidth: 2, borderColor: "#E8DFD2", backgroundColor: "#fff" },
+  optionCorrect: { borderColor: "#16777C", backgroundColor: "#CDEBE8" },
+  optionWrong: { borderColor: "#C2371F", backgroundColor: "#F6D3C8" },
+  optionText: { fontSize: 16, fontWeight: "700", color: "#33302C" },
 
-  fillText: { fontSize: 20, fontWeight: "700", color: "#3C3C3C", textAlign: "center", lineHeight: 34 },
+  fillText: { fontSize: 20, fontWeight: "700", color: "#33302C", textAlign: "center", lineHeight: 34 },
   fillBlank: { fontWeight: "900", textDecorationLine: "underline" },
 
-  matchTile: { padding: 14, borderRadius: 14, borderWidth: 2, borderColor: "#E5E5E5", backgroundColor: "#fff", alignItems: "center" },
-  matchText: { fontSize: 14, fontWeight: "700", color: "#3C3C3C", textAlign: "center" },
-  matchMatched: { borderColor: "#E5E5E5", backgroundColor: "#F7F7F7", opacity: 0.4 },
-  matchWrong: { borderColor: "#FF4B4B", backgroundColor: "#FFD0D0" },
+  matchTile: { padding: 14, borderRadius: 14, borderWidth: 2, borderColor: "#E8DFD2", backgroundColor: "#fff", alignItems: "center" },
+  matchText: { fontSize: 14, fontWeight: "700", color: "#33302C", textAlign: "center" },
+  matchMatched: { borderColor: "#E8DFD2", backgroundColor: "#F8F4EE", opacity: 0.4 },
+  matchWrong: { borderColor: "#C2371F", backgroundColor: "#F6D3C8" },
 
   // Word arrange
-  arrangeEnglish: { fontSize: 22, fontWeight: "800", color: "#3C3C3C", textAlign: "center", marginBottom: 6 },
-  arrangeHint: { fontSize: 13, color: "#AFAFAF", fontWeight: "600", textAlign: "center", marginTop: 4 },
+  arrangeEnglish: { fontSize: 22, fontWeight: "800", color: "#33302C", textAlign: "center", marginBottom: 6 },
+  arrangeHint: { fontSize: 13, color: "#A89C8C", fontWeight: "600", textAlign: "center", marginTop: 4 },
   arrangeZone: {
-    minHeight: 64, borderRadius: 16, borderWidth: 2, borderColor: "#E5E5E5",
+    minHeight: 64, borderRadius: 16, borderWidth: 2, borderColor: "#E8DFD2",
     backgroundColor: "#FAFAFA", padding: 12, justifyContent: "center",
   },
-  arrangeCorrect: { borderColor: "#58CC02", backgroundColor: "#D7FFB8" },
-  arrangeWrong: { borderColor: "#FF4B4B", backgroundColor: "#FFD0D0" },
-  arrangePlaceholder: { color: "#AFAFAF", fontWeight: "600", textAlign: "center" },
+  arrangeCorrect: { borderColor: "#16777C", backgroundColor: "#CDEBE8" },
+  arrangeWrong: { borderColor: "#C2371F", backgroundColor: "#F6D3C8" },
+  arrangePlaceholder: { color: "#A89C8C", fontWeight: "600", textAlign: "center" },
   wordChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
   wordChipText: { color: "#fff", fontWeight: "800", fontSize: 15 },
   wordBankChip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12,
-    borderWidth: 2, borderColor: "#E5E5E5", backgroundColor: "#fff",
-    borderBottomWidth: 3, borderBottomColor: "#E5E5E5",
+    borderWidth: 2, borderColor: "#E8DFD2", backgroundColor: "#fff",
+    borderBottomWidth: 3, borderBottomColor: "#E8DFD2",
   },
-  wordBankChipText: { color: "#3C3C3C", fontWeight: "700", fontSize: 15 },
+  wordBankChipText: { color: "#33302C", fontWeight: "700", fontSize: 15 },
   submitBtn: { padding: 14, borderRadius: 14, alignItems: "center", borderBottomWidth: 4, marginTop: 4 },
   submitBtnText: { color: "#fff", fontSize: 16, fontWeight: "900", letterSpacing: 0.5 },
 
@@ -2779,35 +2779,35 @@ const styles = StyleSheet.create({
     borderTopWidth: 4,
   },
   feedbackTitle: { fontSize: 18, fontWeight: "900" },
-  feedbackAnswer: { fontSize: 16, fontWeight: "700", color: "#3C3C3C", marginTop: 2 },
-  funFact: { fontSize: 13, color: "#3C3C3C", opacity: 0.75, marginBottom: 12, lineHeight: 18, textAlign: "left", writingDirection: "ltr" },
+  feedbackAnswer: { fontSize: 16, fontWeight: "700", color: "#33302C", marginTop: 2 },
+  funFact: { fontSize: 13, color: "#33302C", opacity: 0.75, marginBottom: 12, lineHeight: 18, textAlign: "left", writingDirection: "ltr" },
   continueBtn: { padding: 16, borderRadius: 16, alignItems: "center", borderBottomWidth: 4 },
   continueBtnText: { color: "#fff", fontSize: 17, fontWeight: "900", letterSpacing: 0.5 },
 
   resultScreen: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", padding: 24, gap: 20 },
-  resultTitle: { fontSize: 32, fontWeight: "900", color: "#3C3C3C", marginTop: 8 },
-  resultSubtitle: { fontSize: 16, color: "#AFAFAF", fontWeight: "700" },
+  resultTitle: { fontSize: 32, fontWeight: "900", color: "#33302C", marginTop: 8 },
+  resultSubtitle: { fontSize: 16, color: "#A89C8C", fontWeight: "700" },
   statsRow: { flexDirection: "row", gap: 12 },
-  statCard: { flex: 1, backgroundColor: "#F7F7F7", borderRadius: 16, padding: 16, alignItems: "center", borderWidth: 2, borderColor: "#E5E5E5" },
+  statCard: { flex: 1, backgroundColor: "#F8F4EE", borderRadius: 16, padding: 16, alignItems: "center", borderWidth: 2, borderColor: "#E8DFD2" },
   statValue: { fontSize: 22, fontWeight: "900", marginTop: 4 },
-  statLabel: { fontSize: 11, fontWeight: "700", color: "#AFAFAF", marginTop: 2 },
+  statLabel: { fontSize: 11, fontWeight: "700", color: "#A89C8C", marginTop: 2 },
   primaryBtn: { padding: 16, borderRadius: 16, alignItems: "center", borderBottomWidth: 4 },
   primaryBtnText: { color: "#fff", fontSize: 17, fontWeight: "900" },
-  secondaryBtn: { padding: 16, borderRadius: 16, alignItems: "center", borderWidth: 2, borderColor: "#E5E5E5", borderBottomWidth: 4, borderBottomColor: "#E5E5E5" },
-  secondaryBtnText: { color: "#AFAFAF", fontSize: 17, fontWeight: "900" },
+  secondaryBtn: { padding: 16, borderRadius: 16, alignItems: "center", borderWidth: 2, borderColor: "#E8DFD2", borderBottomWidth: 4, borderBottomColor: "#E8DFD2" },
+  secondaryBtnText: { color: "#A89C8C", fontSize: 17, fontWeight: "900" },
 
-  achievementUnlock: { width: "100%", backgroundColor: "#FFF8E1", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#FFD700" },
+  achievementUnlock: { width: "100%", backgroundColor: "#FFF8E1", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#F7A233" },
   achievementUnlockTitle: { fontSize: 15, fontWeight: "900", color: "#856300", marginBottom: 10 },
   achievementRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 },
-  achievementName: { fontSize: 14, fontWeight: "800", color: "#3C3C3C" },
-  achievementDesc: { fontSize: 12, color: "#AFAFAF", fontWeight: "600" },
+  achievementName: { fontSize: 14, fontWeight: "800", color: "#33302C" },
+  achievementDesc: { fontSize: 12, color: "#A89C8C", fontWeight: "600" },
 
   loadingScreen: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  loadingTitle: { fontSize: 22, fontWeight: "900", color: "#3C3C3C" },
+  loadingTitle: { fontSize: 22, fontWeight: "900", color: "#33302C" },
   loadingSubtitle: { fontSize: 16, fontWeight: "700" },
-  loadingTopic: { fontSize: 14, color: "#AFAFAF", fontWeight: "700" },
+  loadingTopic: { fontSize: 14, color: "#A89C8C", fontWeight: "700" },
 
-  homeHeader: { backgroundColor: "#58CC02", padding: 28, paddingTop: 20, alignItems: "center" },
+  homeHeader: { backgroundColor: "#16777C", padding: 28, paddingTop: 20, alignItems: "center" },
   reloadBtn: { position: "absolute", top: 14, right: 14, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.15)", alignItems: "center", justifyContent: "center" },
   reloadBtnText: { color: "#fff", fontSize: 22, lineHeight: 24 },
   homeHeaderEyebrow: { color: "rgba(255,255,255,0.8)", fontWeight: "900", letterSpacing: 2, fontSize: 12, marginBottom: 6 },
@@ -2825,54 +2825,54 @@ const styles = StyleSheet.create({
   profilePillEmoji: { fontSize: 16 },
   profilePillName: { color: "#fff", fontWeight: "800", fontSize: 14 },
   profilePillChevron: { color: "rgba(255,255,255,0.7)", fontSize: 14, fontWeight: "700" },
-  statsBar: { flexDirection: "row", padding: 16, borderBottomWidth: 2, borderBottomColor: "#E5E5E5" },
-  statBarValue: { fontSize: 18, fontWeight: "900", color: "#3C3C3C" },
-  statBarLabel: { fontSize: 11, fontWeight: "700", color: "#AFAFAF" },
+  statsBar: { flexDirection: "row", padding: 16, borderBottomWidth: 2, borderBottomColor: "#E8DFD2" },
+  statBarValue: { fontSize: 18, fontWeight: "900", color: "#33302C" },
+  statBarLabel: { fontSize: 11, fontWeight: "700", color: "#A89C8C" },
 
-  tipCard: { margin: 16, marginTop: 14, backgroundColor: "#FFFBEA", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#FFE066" },
+  tipCard: { margin: 16, marginTop: 14, backgroundColor: "#FFFBEA", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#FAC36B" },
   tipLabel: { fontSize: 10, fontWeight: "900", color: "#C8960C", letterSpacing: 1.5, marginBottom: 8 },
   tipText: { fontSize: 13, color: "#5C4A00", lineHeight: 20, fontWeight: "600", flex: 1 },
 
-  achieveBtn: { marginHorizontal: 16, marginBottom: 4, flexDirection: "row", alignItems: "center", backgroundColor: "#F7F7F7", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#E5E5E5" },
-  achieveBtnTitle: { fontSize: 16, fontWeight: "800", color: "#3C3C3C" },
-  achieveBtnSub: { fontSize: 12, color: "#AFAFAF", fontWeight: "600", marginTop: 2 },
+  achieveBtn: { marginHorizontal: 16, marginBottom: 4, flexDirection: "row", alignItems: "center", backgroundColor: "#F8F4EE", borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#E8DFD2" },
+  achieveBtnTitle: { fontSize: 16, fontWeight: "800", color: "#33302C" },
+  achieveBtnSub: { fontSize: 12, color: "#A89C8C", fontWeight: "600", marginTop: 2 },
 
-  sectionLabel: { fontSize: 13, fontWeight: "800", color: "#AFAFAF", letterSpacing: 1, marginBottom: 4 },
-  langCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fff", borderWidth: 2, borderColor: "#E5E5E5", borderBottomWidth: 4, borderBottomColor: "#E5E5E5", borderRadius: 20, padding: 18 },
+  sectionLabel: { fontSize: 13, fontWeight: "800", color: "#A89C8C", letterSpacing: 1, marginBottom: 4 },
+  langCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fff", borderWidth: 2, borderColor: "#E8DFD2", borderBottomWidth: 4, borderBottomColor: "#E8DFD2", borderRadius: 20, padding: 18 },
   langIcon: { width: 60, height: 60, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  langName: { fontSize: 18, fontWeight: "900", color: "#3C3C3C" },
-  langNative: { fontSize: 13, color: "#AFAFAF", fontWeight: "700" },
-  langDesc: { fontSize: 12, color: "#AFAFAF", fontWeight: "700" },
+  langName: { fontSize: 18, fontWeight: "900", color: "#33302C" },
+  langNative: { fontSize: 13, color: "#A89C8C", fontWeight: "700" },
+  langDesc: { fontSize: 12, color: "#A89C8C", fontWeight: "700" },
   langXP: { fontSize: 12, fontWeight: "800" },
   langArrow: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  langArrowText: { fontSize: 18, fontWeight: "900", color: "#AFAFAF" },
-  footer: { textAlign: "center", padding: 20, color: "#AFAFAF", fontSize: 11, fontWeight: "700" },
+  langArrowText: { fontSize: 18, fontWeight: "900", color: "#A89C8C" },
+  footer: { textAlign: "center", padding: 20, color: "#A89C8C", fontSize: 11, fontWeight: "700" },
 
   // Topic screen
   topicHeader: { flexDirection: "row", alignItems: "center", padding: 16, paddingTop: 12 },
   topicHeaderTitle: { fontSize: 20, fontWeight: "900", color: "#fff" },
   topicHeaderSub: { fontSize: 13, color: "rgba(255,255,255,0.8)", fontWeight: "600" },
-  topicCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderWidth: 2, borderColor: "#E5E5E5", borderBottomWidth: 4, borderBottomColor: "#E5E5E5", borderRadius: 16, padding: 16 },
-  topicCardRandom: { flexDirection: "row", alignItems: "center", backgroundColor: "#F7F7F7", borderWidth: 2, borderColor: "#E5E5E5", borderBottomWidth: 4, borderBottomColor: "#E5E5E5", borderRadius: 16, padding: 16 },
-  topicCardName: { fontSize: 16, fontWeight: "800", color: "#3C3C3C" },
-  topicCardDesc: { fontSize: 12, color: "#AFAFAF", fontWeight: "600", marginTop: 2 },
+  topicCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderWidth: 2, borderColor: "#E8DFD2", borderBottomWidth: 4, borderBottomColor: "#E8DFD2", borderRadius: 16, padding: 16 },
+  topicCardRandom: { flexDirection: "row", alignItems: "center", backgroundColor: "#F8F4EE", borderWidth: 2, borderColor: "#E8DFD2", borderBottomWidth: 4, borderBottomColor: "#E8DFD2", borderRadius: 16, padding: 16 },
+  topicCardName: { fontSize: 16, fontWeight: "800", color: "#33302C" },
+  topicCardDesc: { fontSize: 12, color: "#A89C8C", fontWeight: "600", marginTop: 2 },
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   backBtnText: { fontSize: 22, fontWeight: "800", color: "#fff" },
 
   // Achievements screen
-  achieveHeader: { flexDirection: "row", alignItems: "center", padding: 16, paddingTop: 12, borderBottomWidth: 2, borderBottomColor: "#E5E5E5" },
-  achieveHeaderTitle: { flex: 1, fontSize: 20, fontWeight: "900", color: "#3C3C3C", textAlign: "center" },
-  achieveHeaderCount: { fontSize: 14, fontWeight: "800", color: "#AFAFAF" },
-  achieveSectionLabel: { fontSize: 11, fontWeight: "900", color: "#AFAFAF", letterSpacing: 1.5, marginBottom: 10 },
+  achieveHeader: { flexDirection: "row", alignItems: "center", padding: 16, paddingTop: 12, borderBottomWidth: 2, borderBottomColor: "#E8DFD2" },
+  achieveHeaderTitle: { flex: 1, fontSize: 20, fontWeight: "900", color: "#33302C", textAlign: "center" },
+  achieveHeaderCount: { fontSize: 14, fontWeight: "800", color: "#A89C8C" },
+  achieveSectionLabel: { fontSize: 11, fontWeight: "900", color: "#A89C8C", letterSpacing: 1.5, marginBottom: 10 },
   achieveCard: { flexDirection: "row", alignItems: "center", borderRadius: 16, padding: 14, borderWidth: 2 },
-  achieveCardUnlocked: { backgroundColor: "#F0FDE8", borderColor: "#58CC02" },
-  achieveCardLocked: { backgroundColor: "#F7F7F7", borderColor: "#E5E5E5" },
-  achieveCardName: { fontSize: 15, fontWeight: "800", color: "#3C3C3C" },
-  achieveCardDesc: { fontSize: 12, color: "#AFAFAF", fontWeight: "600", marginTop: 2 },
+  achieveCardUnlocked: { backgroundColor: "#E6F4F2", borderColor: "#16777C" },
+  achieveCardLocked: { backgroundColor: "#F8F4EE", borderColor: "#E8DFD2" },
+  achieveCardName: { fontSize: 15, fontWeight: "800", color: "#33302C" },
+  achieveCardDesc: { fontSize: 12, color: "#A89C8C", fontWeight: "600", marginTop: 2 },
 
   errorBanner: {
     position: "absolute", top: 50, left: 20, right: 20, zIndex: 999,
-    backgroundColor: "#FFD0D0", borderWidth: 2, borderColor: "#FF4B4B",
+    backgroundColor: "#F6D3C8", borderWidth: 2, borderColor: "#C2371F",
     borderRadius: 12, padding: 12,
   },
   errorText: { color: "#8B0000", fontWeight: "700", textAlign: "center", fontSize: 13 },
@@ -2881,19 +2881,19 @@ const styles = StyleSheet.create({
   speakBtnText: { fontSize: 22 },
 
   // Battle screen
-  choiceChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, borderWidth: 2, borderColor: "#E5E5E5", backgroundColor: "#fff" },
-  choiceChipText: { fontSize: 13, fontWeight: "800", color: "#3C3C3C" },
-  modeTab: { flex: 1, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: "#E5E5E5", backgroundColor: "#fff", alignItems: "center" },
-  modeTabActive: { backgroundColor: "#3C3C3C", borderColor: "#3C3C3C" },
-  modeTabText: { fontSize: 14, fontWeight: "800", color: "#3C3C3C" },
+  choiceChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, borderWidth: 2, borderColor: "#E8DFD2", backgroundColor: "#fff" },
+  choiceChipText: { fontSize: 13, fontWeight: "800", color: "#33302C" },
+  modeTab: { flex: 1, padding: 12, borderRadius: 14, borderWidth: 2, borderColor: "#E8DFD2", backgroundColor: "#fff", alignItems: "center" },
+  modeTabActive: { backgroundColor: "#33302C", borderColor: "#33302C" },
+  modeTabText: { fontSize: 14, fontWeight: "800", color: "#33302C" },
   modeTabTextActive: { color: "#fff" },
   codeInput: {
-    borderWidth: 2, borderColor: "#E5E5E5", borderRadius: 16, padding: 16,
-    fontSize: 24, fontWeight: "900", letterSpacing: 4, textAlign: "center", color: "#3C3C3C",
+    borderWidth: 2, borderColor: "#E8DFD2", borderRadius: 16, padding: 16,
+    fontSize: 24, fontWeight: "900", letterSpacing: 4, textAlign: "center", color: "#33302C",
   },
-  codeDisplay: { alignItems: "center", backgroundColor: "#F7F7F7", borderRadius: 20, borderWidth: 2, borderColor: "#E5E5E5", padding: 20, paddingHorizontal: 32 },
-  codeDisplayLabel: { fontSize: 11, fontWeight: "900", color: "#AFAFAF", letterSpacing: 1.5, marginBottom: 6 },
-  codeDisplayText: { fontSize: 36, fontWeight: "900", color: "#3C3C3C", letterSpacing: 6 },
+  codeDisplay: { alignItems: "center", backgroundColor: "#F8F4EE", borderRadius: 20, borderWidth: 2, borderColor: "#E8DFD2", padding: 20, paddingHorizontal: 32 },
+  codeDisplayLabel: { fontSize: 11, fontWeight: "900", color: "#A89C8C", letterSpacing: 1.5, marginBottom: 6 },
+  codeDisplayText: { fontSize: 36, fontWeight: "900", color: "#33302C", letterSpacing: 6 },
 
   /* Alphabet */
   langAlphaBtn: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
@@ -2906,20 +2906,20 @@ const styles = StyleSheet.create({
   letterTileName: { fontSize: 11, color: "#6B7280", fontWeight: "700" },
   letterBigGlyph: { fontSize: 64, fontWeight: "800" },
   alphaInfoRow: {
-    backgroundColor: "#F7F7F7", borderRadius: 14, borderWidth: 1, borderColor: "#E5E5E5",
+    backgroundColor: "#F8F4EE", borderRadius: 14, borderWidth: 1, borderColor: "#E8DFD2",
     padding: 14,
   },
-  alphaInfoLabel: { fontSize: 11, fontWeight: "900", color: "#AFAFAF", letterSpacing: 1, marginBottom: 4 },
-  alphaInfoText: { fontSize: 15, color: "#3C3C3C", fontWeight: "600" },
+  alphaInfoLabel: { fontSize: 11, fontWeight: "900", color: "#A89C8C", letterSpacing: 1, marginBottom: 4 },
+  alphaInfoText: { fontSize: 15, color: "#33302C", fontWeight: "600" },
   tracingBox: {
-    backgroundColor: "#FAFAFA", borderRadius: 20, borderWidth: 2, borderColor: "#E5E5E5",
+    backgroundColor: "#FAFAFA", borderRadius: 20, borderWidth: 2, borderColor: "#E8DFD2",
     alignItems: "center", justifyContent: "center", overflow: "hidden",
   },
   tracingGuide: { fontWeight: "800", textAlign: "center" },
-  tracingHint: { fontSize: 12, color: "#AFAFAF", fontWeight: "600", marginTop: 10, textAlign: "center" },
+  tracingHint: { fontSize: 12, color: "#A89C8C", fontWeight: "600", marginTop: 10, textAlign: "center" },
   btn: { borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   btnText: { fontSize: 15, fontWeight: "800" },
-  btnSecondary: { borderRadius: 14, paddingVertical: 14, alignItems: "center", backgroundColor: "#F7F7F7", borderWidth: 2, borderColor: "#E5E5E5" },
+  btnSecondary: { borderRadius: 14, paddingVertical: 14, alignItems: "center", backgroundColor: "#F8F4EE", borderWidth: 2, borderColor: "#E8DFD2" },
   btnSecondaryText: { fontSize: 15, fontWeight: "800", color: "#6B7280" },
 });
 

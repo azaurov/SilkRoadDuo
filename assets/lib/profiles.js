@@ -28,7 +28,7 @@ export const DEFAULT_AVATARS = [
 export const DEFAULT_COLORS = [
   "#C0392B", // silk red (default)
   "#1E3A8A", // lapis lazuli blue
-  "#065F46", // oasis green
+  "#0B4A4E", // oasis green
   "#7C3AED", // amethyst
   "#D97706", // saffron
   "#0369A1", // ocean blue

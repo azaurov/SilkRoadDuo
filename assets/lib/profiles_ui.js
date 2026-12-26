@@ -14,7 +14,7 @@ import {
   DEFAULT_AVATARS, DEFAULT_COLORS,
 } from "./profiles";
 
-const HEADER_BG = "#58CC02";
+const HEADER_BG = "#16777C";
 
 // ── Profile Select Screen ──────────────────────────────────────────────────
 export function ProfileSelectScreen({ profiles, activeId, onSelectProfile, onCreateNew, onDeleteProfile, onEditProfile }) {
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   chevron: { fontSize: 32, color: "#9CA3AF", fontWeight: "300", paddingHorizontal: 8 },
   editBtn: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#E6F4F2",
     justifyContent: "center", alignItems: "center",
     marginLeft: 4,
   },
@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
 
   addBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F0FDF4", borderRadius: 16,
+    backgroundColor: "#E6F4F2", borderRadius: 16,
     paddingVertical: 16, paddingHorizontal: 20,
-    borderWidth: 2, borderColor: "#BBF7D0", borderStyle: "dashed",
+    borderWidth: 2, borderColor: "#BFE3DF", borderStyle: "dashed",
   },
   addBtnIcon: { fontSize: 22, color: HEADER_BG, fontWeight: "900", marginRight: 8 },
   addBtnText: { fontSize: 16, fontWeight: "800", color: HEADER_BG },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   btnSecondary: {
     flex: 1, paddingVertical: 14, borderRadius: 12,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#E6F4F2",
   },
   btnText: { fontSize: 16, fontWeight: "800" },
 
