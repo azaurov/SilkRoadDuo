@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;800&family=Alegreya+Sans:wght@400;500;800&family=Noto+Naskh+Arabic:wght@600&family=Noto+Serif+Hebrew:wght@600&family=Noto+Serif+Armenian:wght@600&family=Noto+Sans+Syriac:wght@600&family=Noto+Sans+Runic&display=swap" rel="stylesheet">
 <style>
-:root{--night:#0C3B42;--glaze:#EAF1EE;--tile:#FFFFFF;--ink:#14282B;--muted:#54696C;--teal:#16777C;--amber:#F2A33C;--rust:#B23A20;--line:#C7D8D3}
+:root{--night:#0C3B42;--glaze:#EAF1EE;--tile:#FFFFFF;--ink:#14282B;--muted:#54696C;--teal:#16777C;--amber:#F2A33C;--rust:#B23A20;--line:#C7D8D3;--sand:#FBF6EA}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--night);color:var(--ink);font:400 17px/1.45 "Alegreya Sans",system-ui,sans-serif}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--glaze);display:flex;flex-direction:column}
@@ -62,6 +62,34 @@ main{padding:20px;flex:1}
 .result{text-align:center;padding-top:60px}
 .result strong{display:block;font:800 88px/1 Alegreya,serif;color:var(--amber);margin:18px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.station,.topic,.ans{background:var(--sand);border:2px solid var(--teal);border-radius:3px;box-shadow:4px 4px 0 var(--teal)}
+.ans:active,.station:active,.topic:active:enabled{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--teal)}
+.topic:disabled{box-shadow:none}
+.tiled{position:relative;background:var(--night);isolation:isolate}
+.tiled:before{content:"";position:absolute;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23F2A33C' stroke-opacity='.3'%3E%3Cpath d='M14 14h28v28H14zM28 8l20 20-20 20L8 28zM0 28h8M48 28h8M28 0v8M28 48v8'/%3E%3C/svg%3E");-webkit-mask-image:linear-gradient(#000,transparent 75%);mask-image:linear-gradient(#000,transparent 75%)}
+.route:before{display:none}
+.road{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.road path{fill:none;stroke:var(--amber);stroke-width:4;stroke-dasharray:2 10;stroke-linecap:round}
+.route li{padding:9px 0}
+.route li:nth-child(even){flex-direction:row-reverse}
+.station{padding:14px 15px}
+.here .station{border-color:var(--night);box-shadow:5px 5px 0 var(--amber)}
+.stop i{background:var(--glaze)}
+.topic svg{width:44px;height:44px;display:block;margin-bottom:8px;fill:none;stroke:var(--teal);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.topic svg .a{fill:var(--amber);stroke:var(--amber)}
+.topic svg .r{fill:var(--rust);stroke:var(--rust)}
+.ans{position:relative;padding:16px 18px}
+.ans:disabled{color:var(--ink)}
+.ans.right{background:#DDEFEA;border-width:3px}
+.ans.wrong{background:#F8E3DA;border-color:var(--rust);box-shadow:4px 4px 0 var(--rust)}
+.stamp{position:absolute;right:14px;top:50%;margin-top:-30px;width:60px;height:60px;border-radius:50%;border:3px double currentColor;display:grid;place-items:center;font:800 28px Alegreya,serif;color:var(--teal);transform:rotate(-9deg);animation:stamp .25s cubic-bezier(.3,1.6,.5,1) both}
+.wrong .stamp{color:var(--rust)}
+@keyframes stamp{from{transform:scale(2.4) rotate(-25deg);opacity:0}}
+.verdict{margin-top:18px}
+.verdict h2{font-size:22px;margin-bottom:10px;color:var(--teal)}
+.verdict.wrong h2{color:var(--rust)}
+.verdict .go{background:var(--night);color:#fff}
+@media (prefers-reduced-motion:reduce){.stamp{animation:none}}
 </style>
 </head>
 <body>
@@ -81,7 +109,16 @@ const LANGS = [
   ["sogdian","Sogdian","Sogdī","The merchants of Samarkand"],
   ["uzbek","Uzbek","O‘zbek","Turkic, from Tashkent to Khiva"],
 ];
-const TOPICS = [["greetings","👋","Greetings"],["food","🍎","Food and market"],["numbers","🔢","Numbers"],["family","👪","Family"],["travel","🗺️","Travel"],["nature","🌿","Nature"],["colors","🎨","Colors"],["time","📅","Time and days"]];
+const TOPICS = [
+  ["greetings",'<path class="a" d="M24 9l4 8 9-2-4 9 4 9-9-2-4 8-4-8-9 2 4-9-4-9 9 2z"/><circle cx="24" cy="24" r="21"/>',"Greetings"],
+  ["food",'<circle class="r" cx="24" cy="28" r="14"/><path d="M19 15l-3-9 8 5 8-5-3 9"/><path style="stroke:#FBF6EA" d="M17 26q1-5 6-6"/>',"Food and market"],
+  ["numbers",'<rect x="6" y="8" width="36" height="32"/><path d="M6 19h36M6 29h36"/><g class="a"><circle cx="14" cy="19" r="3"/><circle cx="21" cy="19" r="3"/><circle cx="33" cy="29" r="3"/></g>',"Numbers"],
+  ["family",'<path d="M5 22L24 7l19 15M10 19v22h28V19"/><g class="a"><circle cx="18" cy="26" r="3.5"/><circle cx="30" cy="26" r="3.5"/><circle cx="24" cy="34" r="2.5"/></g>',"Family"],
+  ["travel",'<circle cx="24" cy="24" r="19"/><path class="r" d="M32 16l-5 11-6-6z"/><path class="a" d="M16 32l5-11 6 6z"/>',"Travel"],
+  ["nature",'<circle class="a" cx="34" cy="13" r="6"/><path d="M4 39l14-23 9 14 5-7 12 16z"/>',"Nature"],
+  ["colors",'<path class="r" d="M16 8q10 12 0 17-10-5 0-17z"/><path class="a" d="M32 8q10 12 0 17-10-5 0-17z"/><path style="fill:#16777C" d="M24 23q10 12 0 17-10-5 0-17z"/>',"Colors"],
+  ["time",'<path d="M12 6h24M12 42h24M15 6q0 12 9 18-9 6-9 18M33 6q0 12-9 18 9 6 9 18"/><path class="a" d="M18 40q6-12 12 0z"/>',"Time and days"],
+];
 const app = document.getElementById("app");
 const shuffle = (a) => [...a].sort(() => Math.random() - .5);
 let lang = "bukharian", lesson, step, score;
@@ -92,16 +129,33 @@ const info = () => LANGS.find((l) => l[0] === lang);
 
 function home() {
   show(`<header class="tiled"><h1>Silk Road Tongues</h1><p>Nine languages along one road. Pick your next stop.</p></header>
-  <main><ol class="route">${LANGS.map(([id, name, native, desc]) => `<li class="${id === lang ? "here" : ""}"><span class="stop"><i></i></span>
+  <main><ol class="route"><svg class="road" aria-hidden="true"><path/></svg>${LANGS.map(([id, name, native, desc]) => `<li class="${id === lang ? "here" : ""}"><span class="stop"><i></i></span>
     <button class="station" data-id="${id}"><span><b>${name}</b><small>${desc}</small></span><span class="native" dir="auto">${native}</span></button></li>`).join("")}</ol></main>`);
   on(".station", (el) => { lang = el.dataset.id; topics(); });
+  road();
 }
+
+function road() {
+  const route = app.querySelector(".route");
+  if (!route) return;
+  const box = route.getBoundingClientRect();
+  const pts = [...route.querySelectorAll(".stop i")].map((i) => { const r = i.getBoundingClientRect(); return [r.x + r.width / 2 - box.x, r.y + r.height / 2 - box.y]; });
+  // one flowing curve through every stop (Catmull-Rom spline as Bezier legs)
+  route.querySelector(".road path").setAttribute("d", pts.map((p, i) => {
+    if (!i) return `M${p}`;
+    const a = pts[i - 2] || pts[i - 1], b = pts[i - 1], d = pts[i + 1] || p;
+    const c1 = [b[0] + (p[0] - a[0]) / 6, b[1] + (p[1] - a[1]) / 6], c2 = [p[0] - (d[0] - b[0]) / 6, p[1] - (d[1] - b[1]) / 6];
+    return `C${c1} ${c2} ${p}`;
+  }).join(""));
+}
+addEventListener("resize", road);
+document.fonts.ready.then(road);
 
 function topics() {
   const [, name, native, desc] = info();
   show(`<header class="tiled hero"><div class="bar"><button id="back">‹ The road</button></div>
     <span class="native" dir="auto">${native}</span><h1>${name}</h1><p>${desc}</p></header>
-  <main><div class="grid">${TOPICS.map(([id, icon, label]) => `<button class="topic" data-id="${id}" ${LESSON_PACKS[lang]?.[id] ? "" : "disabled"}><span aria-hidden="true">${icon}</span><b>${label}</b></button>`).join("")}</div></main>`);
+  <main><div class="grid">${TOPICS.map(([id, icon, label]) => `<button class="topic" data-id="${id}" ${LESSON_PACKS[lang]?.[id] ? "" : "disabled"}><svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg><b>${label}</b></button>`).join("")}</div></main>`);
   on("#back", home);
   on(".topic", (el) => start(el.dataset.id));
 }
@@ -132,11 +186,15 @@ function question() {
 }
 
 function answer(el, q) {
+  if (app.querySelector(".verdict")) return;
   const ok = el.textContent === q.en;
   if (ok) score++;
   app.querySelectorAll(".ans").forEach((b) => { b.disabled = true; if (b.textContent === q.en) b.classList.add("right"); });
   if (!ok) el.classList.add("wrong");
-  app.insertAdjacentHTML("beforeend", `<div class="feedback ${ok ? "" : "wrong"}"><h2>${ok ? "✓ Correct" : `✕ It means “${q.en}”`}</h2><button class="go">Continue</button></div>`);
+  const stamp = (b, mark) => b.insertAdjacentHTML("beforeend", `<span class="stamp" aria-hidden="true">${mark}</span>`);
+  stamp(el, ok ? "✓" : "✕");
+  app.querySelector("main").insertAdjacentHTML("beforeend", `<div class="verdict ${ok ? "" : "wrong"}"><h2>${ok ? "Correct" : `It means “${q.en}”`}</h2><button class="go">Continue</button></div>`);
+  app.querySelector(".verdict").scrollIntoView({ block: "nearest" });
   on(".go", () => { step++; step < lesson.length ? question() : result(); });
 }
 
